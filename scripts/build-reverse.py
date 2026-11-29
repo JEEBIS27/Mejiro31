@@ -8,7 +8,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE = "53f8699e6cbeeb8fabe62ac7b7c3bed79041e999"
+ENGINE = "67da8a2dd521867cbaed0e2fc792886f8dfc32fd"
 
 
 def build(source):

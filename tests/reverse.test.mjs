@@ -91,7 +91,7 @@ test("general-abbreviation spelling restrictions distinguish 感じ and 漢字",
   const { lookupSpelling } = await import("../site/lexical-lookup.js");
   const tokenize = async () => ({ basic_form: "漢字", reading: "カンジ", pos: "名詞" });
   const matches = await lookupSpelling("感じ", [], reverseLookup, tokenize);
-  assert.ok(matches.some(entry => entry.strokes === "K-SN"));
+  assert.ok(matches.some(entry => entry.strokes === "K-SNI"));
   assert.ok(matches.every(entry => entry.segments[0][2] === 3));
   assert.deepEqual(await lookupSpelling("漢字", [], reverseLookup, tokenize), []);
 });

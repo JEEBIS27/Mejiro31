@@ -5,8 +5,39 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+
+def demonstratives(text):
+    # Evaluate the Engine's declarative Rust table so both direct chords and
+    # left-side families keep the same spellings as the firmware.
+    with tempfile.TemporaryDirectory(prefix='mejiro-dictionary-') as temporary:
+        work = Path(temporary)
+        (work / 'tables.rs').write_text(text)
+        (work / 'export.rs').write_text(r"""
+#![allow(dead_code)]
+mod tables;
+fn get<'a, T>(table: &'a [(&str, T)], key: &str) -> Option<&'a T> {
+    table.iter().find(|(candidate, _)| *candidate == key).map(|(_, value)| value)
+}
+fn main() {
+    for (root, family) in tables::DEMONSTRATIVES {
+        for (vowel, right, word) in family.direct {
+            println!("1\t{root}{vowel}-{right}\t{word}");
+        }
+        for (vowel, word) in family.left {
+            println!("2\t{root}{vowel}\t{word}");
+        }
+    }
+}
+""")
+        binary = work / 'export'
+        subprocess.run(['rustc', '--edition=2024', str(work / 'export.rs'), '-o', str(binary)], check=True)
+        for line in subprocess.check_output([str(binary)], text=True).splitlines():
+            kind, key, value = line.split('\t')
+            yield dict(kind=int(kind), key=key, value=value, row='', context=0, hidden=False)
+
 
 def generate(source):
     revision = json.loads((ROOT / 'firmware/dictionary-source.json').read_text())['ref']
@@ -34,6 +65,8 @@ def generate(source):
         pattern = r'\("([^"]*)", &\["([^"]*)", "([^"]*)"\]\)' if kind == 4 else r'\("([^"]*)", "([^"]*)"\)'
         for match in re.findall(pattern, body[1]):
             entries.append(dict(kind=kind, key=match[0], value=match[1], row=match[2] if kind == 4 else '', context=0, hidden=False))
+    keys = {(entry['kind'], entry['key']) for entry in entries}
+    entries.extend(entry for entry in demonstratives(text) if (entry['kind'], entry['key']) not in keys)
     if len(entries) < 1000:
         raise ValueError('Unexpectedly incomplete dictionary export')
     if any(entry['kind'] == 4 and entry['row'] not in endings for entry in entries):
