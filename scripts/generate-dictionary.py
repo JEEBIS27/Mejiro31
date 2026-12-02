@@ -37,9 +37,11 @@ fn main() {
 
 def generate(source):
     revision = json.loads((ROOT / 'firmware/dictionary-source.json').read_text())['ref']
+    source_ref = revision
     if subprocess.run(['git', 'cat-file', '-e', f'{revision}:src/tables.rs'], cwd=source, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         subprocess.run(['git', 'fetch', '--depth', '1', 'origin', revision], cwd=source, check=True)
-    text = subprocess.check_output(['git', 'show', f'{revision}:src/tables.rs'], cwd=source, text=True)
+        source_ref = 'FETCH_HEAD'
+    text = subprocess.check_output(['git', 'show', f'{source_ref}:src/tables.rs'], cwd=source, text=True)
     # Dictionary form is inflection index 5 in the shared Engine tables.
     endings = {}
     for suffix, name in [('', 'CONJUGATE_GODAN_MAP'), ('i', 'CONJUGATE_KAMI_MAP'), ('e', 'CONJUGATE_SIMO_MAP')]:
