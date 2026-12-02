@@ -60,6 +60,7 @@ const state = {
     en: 0,
     jp: 0,
     firstUp: true,
+    strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
     outputMode: "romaji",
@@ -385,6 +386,7 @@ function isDirty() {
           (state.settings.shortcutHome ?? "auto") ||
         (state.baseline.settings.modifierOrder ?? 0) !== (state.settings.modifierOrder ?? 0) ||
         JSON.stringify(state.baseline.rules) !== JSON.stringify(state.rules) ||
+        (state.baseline.settings.strokeDelay ?? 0) !== (state.settings.strokeDelay ?? 0) ||
         ["flags", "en", "jp", "firstUp"].some(
           (key) => state.baseline.settings[key] !== state.settings[key],
         )))
@@ -412,6 +414,7 @@ $("reset-settings").onclick = async () => {
     en: 0,
     jp: 0,
     firstUp: true,
+    strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
     outputMode: "romaji",
@@ -1011,6 +1014,10 @@ function render() {
   $("host-layout").value = state.settings.flags & 1 ? "jis" : "us";
   $("alt-enabled").checked = !!(state.settings.flags & 2);
   $("mejiro-enabled").checked = !!(state.settings.flags & 4);
+  const delayUnavailable = !!state.client && !state.client.strokeDelayMax;
+  $("stroke-delay").value = state.settings.strokeDelay ?? 0;
+  $("stroke-delay").disabled = state.busy || delayUnavailable;
+  $("stroke-delay-support").hidden = !delayUnavailable;
   $("first-up").checked = state.settings.firstUp;
   const oldOutputFirmware = !!state.client && !state.client.outputSupported;
   $("output-mode").value = state.settings.outputMode ?? "romaji";
@@ -1329,6 +1336,7 @@ $("edit-profile").onchange = async () => {
     en: 0,
     jp: 0,
     firstUp: true,
+    strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
     outputMode: "romaji",
@@ -1402,6 +1410,11 @@ $("export").onclick = () =>
     makeBackup(state.profile, state.settings, state.keymap, state.rules),
   );
 $("import").onclick = () => $("import-file").click();
+$("stroke-delay").onchange = () => {
+  state.settings.strokeDelay = Number($("stroke-delay").value);
+  touch();
+};
+
 $("import-file").onchange = async () => {
   const file = $("import-file").files[0];
   if (!file) return;
@@ -1429,8 +1442,12 @@ $("import-file").onchange = async () => {
       !(await confirmAction(t("現在の編集内容を読み込んだ設定で置き換えますか？")))
     )
       return;
+    if (state.client && parsed.settings.strokeDelay > (state.client.strokeDelayMax ?? 0))
+      throw Error("打鍵保留には対応ファームウェアが必要です。");
     state.profile = parsed.profile;
     state.settings = parsed.settings;
+    if (state.settings.strokeDelay === undefined && state.client?.strokeDelayMax)
+      state.settings.strokeDelay = state.baseline?.settings.strokeDelay ?? 0;
     if (state.client?.outputSupported) {
       state.settings.outputMode ??= state.baseline?.settings.outputMode;
       state.settings.outputGap ??= state.baseline?.settings.outputGap;

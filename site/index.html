@@ -449,6 +449,20 @@
           <div class="settings-card">
             <h2>メジロ式の出力</h2>
             <div class="settings-fields">
+              <label for="stroke-delay">保留する打鍵数
+                <select id="stroke-delay" name="stroke-delay" aria-describedby="stroke-delay-help stroke-delay-support">
+                  <option value="0">0（即時入力）</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                  <option value="7">7</option>
+                </select>
+              </label>
+              <p id="stroke-delay-help" class="fine">設定した打鍵数を超えると、一番古い打鍵を送ります。メジロ式のEnter（<code>-n</code>）で全部送り、Undoで直前の保留を取り消します。</p>
+              <p id="stroke-delay-support" class="fine" hidden>この設定には対応ファームウェアが必要です。</p>
               <label for="output-mode">出力方式
                 <select id="output-mode" aria-describedby="output-kana-help output-support">
                   <option value="romaji">ローマ字</option>
