@@ -1,7 +1,7 @@
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
 import { detectPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=20261202-stroke-delay";
+import { english, t } from "./locale.js?v=20261202-dependent-settings";
 import { reverseLookup } from "./reverse.js?v=20261126-lexical";
 import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
@@ -759,6 +759,11 @@ function renderRules() {
   }
   replaceButtons(list, rows);
 }
+function showDependentSettings(id, visible, control) {
+  const panel = $(id);
+  if (!visible && panel.contains(document.activeElement)) $(control).focus();
+  panel.inert = !visible;
+}
 function updateRuleFields() {
   const kind = Number($("rule-kind").value);
   // Built-in examples match Mejiro Engine's USERS/ABSTRACT/VERB rule formats.
@@ -773,8 +778,10 @@ function updateRuleFields() {
   $("rule-key").placeholder = `例：${example.key}`;
   $("rule-value").placeholder = `例：${example.value}`;
   $("rule-row").placeholder = `例：${example.row || "r"}`;
-  $("rule-row-label").hidden = kind !== 4;
-  $("rule-context-label").hidden = kind !== 1;
+  const editingValue = !$("rule-hidden").checked;
+  showDependentSettings("rule-value-options", editingValue, "rule-hidden");
+  showDependentSettings("rule-row-options", editingValue && kind === 4, editingValue ? "rule-kind" : "rule-hidden");
+  showDependentSettings("rule-context-options", editingValue && kind === 1, editingValue ? "rule-kind" : "rule-hidden");
   $("rule-key").required = kind !== 2;
   $("rule-value").disabled = $("rule-hidden").checked || state.busy;
 }
@@ -862,7 +869,9 @@ function renderShortcutSettings() {
   const unsupported = !!state.client && !state.client.shortcutsSupported;
   const manual = !!state.settings.modifierOrder;
   $("shortcut-home").value = state.settings.shortcutHome ?? "auto";
+  showDependentSettings("shortcut-home-options", $("shortcut-home").value === "apple", "shortcut-home");
   $("modifier-mode").value = manual ? "manual" : "auto";
+  showDependentSettings("modifier-options", manual, "modifier-mode");
   $("shortcut-support").hidden = !!state.client?.shortcutsSupported;
   for (const id of ["shortcut-home", "modifier-mode"]) $(id).disabled = state.busy || unsupported;
   const order = effectiveModifiers();
@@ -1014,6 +1023,8 @@ function render() {
   $("host-layout").value = state.settings.flags & 1 ? "jis" : "us";
   $("alt-enabled").checked = !!(state.settings.flags & 2);
   $("mejiro-enabled").checked = !!(state.settings.flags & 4);
+  showDependentSettings("alternate-layout-options", $("alt-enabled").checked, "alt-enabled");
+  showDependentSettings("mejiro-options", $("mejiro-enabled").checked, "mejiro-enabled");
   const delayUnavailable = !!state.client && !state.client.strokeDelayMax;
   const delayEnabled = (state.settings.strokeDelay ?? 0) > 0;
   const delayLimit = state.client?.strokeDelayMax || 7;
@@ -1021,9 +1032,7 @@ function render() {
   for (const option of delayDepth.options) option.hidden = Number(option.value) > delayLimit;
   delayDepth.value = Math.min(state.settings.strokeDelay || Number(delayDepth.value) || 1, delayLimit);
   const delayToggle = $("stroke-delay-enabled");
-  const delayOptions = $("stroke-delay-options");
-  if (!delayEnabled && delayOptions.contains(document.activeElement)) delayToggle.focus();
-  delayOptions.inert = !delayEnabled;
+  showDependentSettings("stroke-delay-options", delayEnabled, "stroke-delay-enabled");
   delayToggle.checked = delayEnabled;
   delayToggle.disabled = state.busy || delayUnavailable;
   delayDepth.disabled = state.busy || delayUnavailable || !delayEnabled;
@@ -1035,7 +1044,10 @@ function render() {
   for (const id of ["output-mode", "output-gap"])
     $(id).disabled = state.busy || oldOutputFirmware;
   $("output-support").hidden = !oldOutputFirmware;
-  $("output-kana-help").hidden = state.settings.outputMode !== "jis-kana";
+  const kanaOutput = state.settings.outputMode === "jis-kana";
+  showDependentSettings("output-kana-options", kanaOutput, "output-mode");
+  showDependentSettings("sokuon-options", !kanaOutput, "output-mode");
+  $("output-mode").setAttribute("aria-describedby", kanaOutput ? "output-kana-help output-support" : "output-support");
   const oldImeSwitchFirmware = !!state.client && !state.client.autoImeSwitchSupported;
   $("auto-ime-switch").checked = state.settings.autoImeSwitch ?? true;
   $("auto-ime-switch").disabled = state.busy || oldImeSwitchFirmware;
@@ -1043,7 +1055,7 @@ function render() {
   const oldSokuonFirmware = !!state.client && !state.client.immediateSokuonSupported;
   $("immediate-sokuon").checked = state.settings.immediateSokuon ?? false;
   $("immediate-sokuon").disabled =
-    state.busy || oldSokuonFirmware || state.settings.outputMode === "jis-kana";
+    state.busy || oldSokuonFirmware || kanaOutput;
   $("immediate-sokuon-support").hidden = !oldSokuonFirmware;
   for (const name of ["combo", "continuation", "hold"]) {
     $("timing-" + name).value = (state.settings.timing || DEFAULT_TIMING)[name];

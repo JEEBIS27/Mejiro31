@@ -417,24 +417,38 @@ progress {
 .setting-with-help p {
   margin: 6px 0 0;
 }
-.stroke-delay-options {
+.dependent-settings {
   display: grid;
   grid-template-rows: 1fr;
+  opacity: 1;
 }
-.stroke-delay-options[inert] {
+.dependent-settings[inert] {
+  display: none;
   grid-template-rows: 0fr;
   opacity: 0;
 }
-.stroke-delay-options-inner {
+.dependent-settings-clip {
   min-height: 0;
   overflow: clip;
+  overflow-clip-margin: 4px;
 }
-.stroke-delay-options-inner > label {
-  padding: 16px 4px 4px;
+#modifier-options .dependent-settings-content,
+#mejiro-options > .dependent-settings-clip > .dependent-settings-content,
+#stroke-delay-options .dependent-settings-content,
+#sokuon-options .dependent-settings-content,
+#output-kana-options .dependent-settings-content {
+  padding-top: 14px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .stroke-delay-options {
-    transition: grid-template-rows 240ms cubic-bezier(.2, .7, .2, 1), opacity 165ms ease-out;
+  .dependent-settings {
+    transition: grid-template-rows 240ms cubic-bezier(.2, .7, .2, 1),
+      opacity 165ms ease-out, display 240ms allow-discrete;
+  }
+  @starting-style {
+    .dependent-settings:not([inert]) {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
   }
 }
 .download-options {
