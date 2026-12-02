@@ -1020,8 +1020,12 @@ function render() {
   const delayDepth = $("stroke-delay");
   for (const option of delayDepth.options) option.hidden = Number(option.value) > delayLimit;
   delayDepth.value = Math.min(state.settings.strokeDelay || Number(delayDepth.value) || 1, delayLimit);
-  $("stroke-delay-enabled").checked = delayEnabled;
-  $("stroke-delay-enabled").disabled = state.busy || delayUnavailable;
+  const delayToggle = $("stroke-delay-enabled");
+  const delayOptions = $("stroke-delay-options");
+  if (!delayEnabled && delayOptions.contains(document.activeElement)) delayToggle.focus();
+  delayOptions.inert = !delayEnabled;
+  delayToggle.checked = delayEnabled;
+  delayToggle.disabled = state.busy || delayUnavailable;
   delayDepth.disabled = state.busy || delayUnavailable || !delayEnabled;
   $("stroke-delay-support").hidden = !delayUnavailable;
   $("first-up").checked = state.settings.firstUp;
