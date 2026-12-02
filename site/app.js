@@ -1024,6 +1024,7 @@ function render() {
   $("alt-enabled").checked = !!(state.settings.flags & 2);
   $("mejiro-enabled").checked = !!(state.settings.flags & 4);
   showDependentSettings("alternate-layout-options", $("alt-enabled").checked, "alt-enabled");
+  showDependentSettings("mejiro-ime-options", $("mejiro-enabled").checked, "mejiro-enabled");
   showDependentSettings("mejiro-options", $("mejiro-enabled").checked, "mejiro-enabled");
   const delayUnavailable = !!state.client && !state.client.strokeDelayMax;
   const delayEnabled = (state.settings.strokeDelay ?? 0) > 0;

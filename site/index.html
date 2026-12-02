@@ -9,10 +9,10 @@
       content="Mejiro31のキーマップ・入力設定・ファームウェア。"
     />
     <title>Mejiro31</title>
-    <link rel="stylesheet" href="./style.css?v=20261202-dependent-settings" />
+    <link rel="stylesheet" href="./style.css?v=20261202-settings-order" />
     <link rel="stylesheet" href="./prism.css?v=20261202-dependent-settings" />
     <script type="module" src="./ui.js?v=20261127-english-copy"></script>
-    <script type="module" src="./app.js?v=20261202-dependent-settings"></script>
+    <script type="module" src="./app.js?v=20261202-settings-order"></script>
   </head>
   <body>
     <aside class="sidebar" aria-label="Mejiro31">
@@ -415,36 +415,42 @@
           <div class="settings-card">
             <h2>メジロ式の設定</h2>
             <div class="switch-list">
+              <div>
+                <label class="checkbox-label">
+                  <input id="mejiro-enabled" type="checkbox" role="switch" aria-controls="mejiro-ime-options mejiro-options" checked />
+                  速記モードでメジロ式を使用
+                </label>
+                <div id="mejiro-ime-options" class="dependent-settings" inert>
+                  <div class="dependent-settings-clip">
+                    <div class="dependent-settings-content setting-with-help">
+                      <label class="checkbox-label">
+                        <input
+                        id="auto-ime-switch"
+                        type="checkbox" role="switch"
+                        checked
+                        aria-describedby="auto-ime-switch-help auto-ime-switch-support"
+                        />
+                        モード切替時にPCのIMEも切り替える
+                      </label>
+                      <p id="auto-ime-switch-help" class="fine">
+                        日本語プロファイルでメジロ式を使うとき、速記モードに入るとIMEをオンにし、戻るとキーボード側の言語に合わせます。
+                      </p>
+                      <p id="auto-ime-switch-support" class="fine" hidden>
+                        この設定を使うには対応ファームウェアを書き込んでください。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <label class="checkbox-label">
                 <input id="first-up" type="checkbox" role="switch" checked />First up chords
                 send（最初のキーを離した時点で送信）
               </label>
               <div>
-                <label class="checkbox-label">
-                  <input id="mejiro-enabled" type="checkbox" role="switch" aria-controls="mejiro-options" checked />
-                  速記モードでメジロ式を使用
-                </label>
                 <div id="mejiro-options" class="dependent-settings" inert>
                   <div class="dependent-settings-clip">
                     <div class="dependent-settings-content">
                       <div class="switch-list">
-                        <div class="setting-with-help">
-                          <label class="checkbox-label">
-                            <input
-                            id="auto-ime-switch"
-                            type="checkbox" role="switch"
-                            checked
-                            aria-describedby="auto-ime-switch-help auto-ime-switch-support"
-                            />
-                            モード切替時にPCのIMEも切り替える
-                          </label>
-                          <p id="auto-ime-switch-help" class="fine">
-                            日本語プロファイルでメジロ式を使うとき、速記モードに入るとIMEをオンにし、戻るとキーボード側の言語に合わせます。
-                          </p>
-                          <p id="auto-ime-switch-support" class="fine" hidden>
-                            この設定を使うには対応ファームウェアを書き込んでください。
-                          </p>
-                        </div>
                         <div class="setting-with-help">
                           <label class="checkbox-label">
                             <input id="stroke-delay-enabled" type="checkbox" role="switch"
@@ -473,23 +479,6 @@
                           </div>
                         </div>
                         <div>
-                          <div class="settings-fields">
-                            <label for="output-mode">出力方式
-                              <select id="output-mode" aria-controls="sokuon-options output-kana-options" aria-describedby="output-kana-help output-support">
-                                <option value="romaji">ローマ字</option>
-                                <option value="jis-kana">JISかな</option>
-                              </select>
-                            </label>
-                            <label for="output-gap">キーの送信間隔
-                              <select id="output-gap" aria-describedby="output-gap-help output-support">
-                                <option value="0">標準</option>
-                                <option value="2">2 ms</option>
-                                <option value="5">5 ms</option>
-                                <option value="10">10 ms</option>
-                              </select>
-                              <small id="output-gap-help" class="fine">速記の出力が速すぎて取りこぼす場合は、間隔を長くしてください。</small>
-                            </label>
-                          </div>
                           <div id="sokuon-options" class="dependent-settings" inert>
                             <div class="dependent-settings-clip">
                               <div class="dependent-settings-content">
@@ -512,6 +501,23 @@
                                 </div>
                               </div>
                             </div>
+                          </div>
+                          <div class="settings-fields">
+                            <label for="output-mode">出力方式
+                              <select id="output-mode" aria-controls="sokuon-options output-kana-options" aria-describedby="output-kana-help output-support">
+                                <option value="romaji">ローマ字</option>
+                                <option value="jis-kana">JISかな</option>
+                              </select>
+                            </label>
+                            <label for="output-gap">キーの送信間隔
+                              <select id="output-gap" aria-describedby="output-gap-help output-support">
+                                <option value="0">標準</option>
+                                <option value="2">2 ms</option>
+                                <option value="5">5 ms</option>
+                                <option value="10">10 ms</option>
+                              </select>
+                              <small id="output-gap-help" class="fine">速記の出力が速すぎて取りこぼす場合は、間隔を長くしてください。</small>
+                            </label>
                           </div>
                           <div id="output-kana-options" class="dependent-settings" inert>
                             <div class="dependent-settings-clip">

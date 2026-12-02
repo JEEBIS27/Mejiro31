@@ -433,6 +433,7 @@ progress {
   overflow-clip-margin: 4px;
 }
 #modifier-options .dependent-settings-content,
+#mejiro-ime-options .dependent-settings-content,
 #mejiro-options > .dependent-settings-clip > .dependent-settings-content,
 #stroke-delay-options .dependent-settings-content,
 #sokuon-options .dependent-settings-content,
