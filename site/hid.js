@@ -1,5 +1,5 @@
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
-import { t } from "./locale.js?v=20261127-english-copy";
+import { t } from "./locale.js?v=20261202-stroke-delay";
 import {
   UID,
   validateTiming,
@@ -11,7 +11,7 @@ import {
   decodeKeymap,
   validateSettings,
   changes,
-} from "./model.js?v=20261127-english-copy";
+} from "./model.js?v=20261202-stroke-delay";
 import {
   decodeRule,
   encodeRule,
@@ -103,6 +103,7 @@ export class MejiroHID {
         "コンボ拡張に対応した最新のMejiro31ファームウェアを書き込んでください（保存領域の構成が異なります）。",
       );
     const settings = await this.settings();
+    Object.assign(settings, await this.strokeDelay());
     this.identified = true;
     return settings;
   }
@@ -126,6 +127,33 @@ export class MejiroHID {
     this.shortcutsSupported = true;
     this.appleHost = !!result[14];
     return { shortcutHome: shortcutHomeModes[result[12]], modifierOrder: result[13] };
+  }
+  async strokeDelay(depth) {
+    const op = depth === undefined ? 10 : 9;
+    const packet = new Uint8Array(32);
+    packet.set([0xfa, 1, op, 0, ...SIGNATURE]);
+    if (depth !== undefined) packet[27] = depth;
+    const result = await this.request(packet);
+    if (result[0] !== 0xfa || result[1] !== 1 || result[2] !== op ||
+        SIGNATURE.some((value, index) => value !== result[index + 4]))
+      fail(t("打鍵保留設定の応答が一致しません。"));
+    if (op === 10 && result[3] === 2) {
+      this.strokeDelayMax = 0;
+      return {};
+    }
+    if (result[3] === 1) fail("キーボードのロックを解除してください。");
+    if (result[3] || result[26] < 1 || result[26] > 7 || result[27] > result[26] ||
+        (depth !== undefined && result[27] !== depth))
+      fail(t("打鍵保留設定を読み書きできませんでした。"));
+    this.strokeDelayMax = result[26];
+    return { strokeDelay: result[27] };
+  }
+
+  async checkStrokeDelay(settings) {
+    if (!settings.strokeDelay) return;
+    if (this.strokeDelayMax === undefined) await this.strokeDelay();
+    if (settings.strokeDelay > this.strokeDelayMax)
+      fail(t("この打鍵数を保留するには対応ファームウェアが必要です。"));
   }
   async settings(next) {
     if (next) {
@@ -219,6 +247,12 @@ export class MejiroHID {
         )
       )
         settings.timing = await this.setTiming(next.timing);
+    }
+    if (this.strokeDelayMax) {
+      const current = await this.strokeDelay();
+      Object.assign(settings, next?.strokeDelay !== undefined && current.strokeDelay !== next.strokeDelay
+        ? await this.strokeDelay(next.strokeDelay)
+        : current);
     }
     validateSettings(settings, this.data);
     this.profile = result[15] ? "en" : "jp";
@@ -477,6 +511,7 @@ export class MejiroHID {
       if (!this.timingSupported)
         fail(t("判定時間の変更には最新のUF2を書き込んでください。"));
     }
+    await this.checkStrokeDelay(settings);
     const edits = changes(before, after);
     for (let i = 0; i < edits.length; i++) {
       const { code } = edits[i];
@@ -508,6 +543,7 @@ export class MejiroHID {
       (settings.outputMode !== undefined &&
         (actualSettings.outputMode ?? "romaji") !== settings.outputMode) ||
       (settings.outputGap !== undefined && (actualSettings.outputGap ?? 0) !== settings.outputGap) ||
+      (settings.strokeDelay !== undefined && (actualSettings.strokeDelay ?? 0) !== settings.strokeDelay) ||
       (settings.autoImeSwitch !== undefined &&
         (actualSettings.autoImeSwitch ?? true) !== settings.autoImeSwitch) ||
       (actualSettings.immediateSokuon ?? false) !==

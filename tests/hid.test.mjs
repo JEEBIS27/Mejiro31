@@ -121,6 +121,18 @@ class Device extends EventTarget {
         b[30] = 1;
         if (b[2] !== 6 || !this.dropOutputSave) b[31] = this.outputOptions;
       }
+      if (b[1] === 1 && (b[2] === 9 || b[2] === 10)) {
+        if (this.strokeDelay === undefined) b[3] = 2;
+        else {
+          if (b[2] === 9) {
+            if (this.locked) b[3] = 1;
+            else if (b[27] > 7) b[3] = 2;
+            else this.strokeDelay = b[27];
+          }
+          b[26] = 7;
+          b[27] = this.strokeDelay;
+        }
+      }
       if (b[1] === 1 && b[2] === 2) {
         if (this.locked) b[3] = 1;
         else this.settings.firstUp = !!b[18];
@@ -557,4 +569,21 @@ test("shortcut settings probe and write keep navigation and modifiers independen
   assert.deepEqual(await device.shortcuts(), { shortcutHome: "apple", modifierOrder: 1 });
   await device.shortcuts({ shortcutHome: "native", modifierOrder: 22 });
   assert.deepEqual(await device.shortcuts(), { shortcutHome: "native", modifierOrder: 22 });
+});
+
+test("stroke delay is written and read back, and legacy boards reject changes", async () => {
+  const d = new Device();
+  d.strokeDelay = 2;
+  const client = new MejiroHID(d, data);
+  const initial = await client.identify();
+  assert.equal(initial.strokeDelay, 2);
+  d.locked = false;
+  await client.save(d.keymap, d.keymap, {...initial, strokeDelay: 3});
+  assert.equal(d.strokeDelay, 3);
+  const old = new Device();
+  const legacy = new MejiroHID(old, data);
+  const oldSettings = await legacy.identify();
+  old.locked = false;
+  await assert.rejects(legacy.save(old.keymap, old.keymap, {...oldSettings, strokeDelay: 2}), /対応ファームウェア/);
+  assert.ok(!old.sent.some(bytes => bytes[0] === 0xfa && bytes[1] === 1 && bytes[2] === 1));
 });

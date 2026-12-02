@@ -1,7 +1,7 @@
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
 import { detectPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=20261127-english-copy";
+import { english, t } from "./locale.js?v=20261202-stroke-delay";
 import { reverseLookup } from "./reverse.js?v=20261126-lexical";
 import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
@@ -30,8 +30,8 @@ import {
   sitePreset,
   selectBundledFirmware,
   supportedCode,
-} from "./model.js?v=20261127-english-copy";
-import { connectKeyboard } from "./hid.js?v=20261127-english-copy";
+} from "./model.js?v=20261202-stroke-delay";
+import { connectKeyboard } from "./hid.js?v=20261202-stroke-delay";
 import { ruleId, validateRules } from "./rules.js?v=20261031-cap96";
 import {
   boardKeys,
@@ -60,6 +60,7 @@ const state = {
     en: 0,
     jp: 0,
     firstUp: true,
+    strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
     outputMode: "romaji",
@@ -385,6 +386,7 @@ function isDirty() {
           (state.settings.shortcutHome ?? "auto") ||
         (state.baseline.settings.modifierOrder ?? 0) !== (state.settings.modifierOrder ?? 0) ||
         JSON.stringify(state.baseline.rules) !== JSON.stringify(state.rules) ||
+        (state.baseline.settings.strokeDelay ?? 0) !== (state.settings.strokeDelay ?? 0) ||
         ["flags", "en", "jp", "firstUp"].some(
           (key) => state.baseline.settings[key] !== state.settings[key],
         )))
@@ -412,6 +414,7 @@ $("reset-settings").onclick = async () => {
     en: 0,
     jp: 0,
     firstUp: true,
+    strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
     outputMode: "romaji",
@@ -1011,6 +1014,16 @@ function render() {
   $("host-layout").value = state.settings.flags & 1 ? "jis" : "us";
   $("alt-enabled").checked = !!(state.settings.flags & 2);
   $("mejiro-enabled").checked = !!(state.settings.flags & 4);
+  const delayUnavailable = !!state.client && !state.client.strokeDelayMax;
+  const delayEnabled = (state.settings.strokeDelay ?? 0) > 0;
+  const delayLimit = state.client?.strokeDelayMax || 7;
+  const delayDepth = $("stroke-delay");
+  for (const option of delayDepth.options) option.hidden = Number(option.value) > delayLimit;
+  delayDepth.value = Math.min(state.settings.strokeDelay || Number(delayDepth.value) || 1, delayLimit);
+  $("stroke-delay-enabled").checked = delayEnabled;
+  $("stroke-delay-enabled").disabled = state.busy || delayUnavailable;
+  delayDepth.disabled = state.busy || delayUnavailable || !delayEnabled;
+  $("stroke-delay-support").hidden = !delayUnavailable;
   $("first-up").checked = state.settings.firstUp;
   const oldOutputFirmware = !!state.client && !state.client.outputSupported;
   $("output-mode").value = state.settings.outputMode ?? "romaji";
@@ -1329,6 +1342,7 @@ $("edit-profile").onchange = async () => {
     en: 0,
     jp: 0,
     firstUp: true,
+    strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
     outputMode: "romaji",
@@ -1402,6 +1416,11 @@ $("export").onclick = () =>
     makeBackup(state.profile, state.settings, state.keymap, state.rules),
   );
 $("import").onclick = () => $("import-file").click();
+$("stroke-delay-enabled").onchange = $("stroke-delay").onchange = () => {
+  state.settings.strokeDelay = $("stroke-delay-enabled").checked ? Number($("stroke-delay").value) : 0;
+  touch();
+};
+
 $("import-file").onchange = async () => {
   const file = $("import-file").files[0];
   if (!file) return;
@@ -1429,8 +1448,12 @@ $("import-file").onchange = async () => {
       !(await confirmAction(t("現在の編集内容を読み込んだ設定で置き換えますか？")))
     )
       return;
+    if (state.client && parsed.settings.strokeDelay > (state.client.strokeDelayMax ?? 0))
+      throw Error(t("この打鍵数を保留するには対応ファームウェアが必要です。"));
     state.profile = parsed.profile;
     state.settings = parsed.settings;
+    if (state.settings.strokeDelay === undefined && state.client?.strokeDelayMax)
+      state.settings.strokeDelay = state.baseline?.settings.strokeDelay ?? 0;
     if (state.client?.outputSupported) {
       state.settings.outputMode ??= state.baseline?.settings.outputMode;
       state.settings.outputGap ??= state.baseline?.settings.outputGap;

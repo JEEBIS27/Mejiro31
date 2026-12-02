@@ -42,6 +42,8 @@ export function validateSettings(settings, data) {
     !Number.isInteger(settings.flags) ||
     settings.flags < 0 ||
     settings.flags > 7 ||
+    (settings.strokeDelay !== undefined &&
+      (!Number.isInteger(settings.strokeDelay) || settings.strokeDelay < 0 || settings.strokeDelay > 7)) ||
     (settings.firstUp !== undefined && typeof settings.firstUp !== "boolean") ||
     (settings.outputMode !== undefined &&
       !["romaji", "jis-kana"].includes(settings.outputMode)) ||
