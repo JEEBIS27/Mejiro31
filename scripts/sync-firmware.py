@@ -12,8 +12,9 @@ builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
 
-def sync(source, output):
+def sync(source, output, pins=None):
     source, output = Path(source).resolve(), Path(output).resolve()
+    builder.require_legacy_destination(output)
     if source == output:
         raise ValueError('Source and destination must differ')
     assets, payloads, common_sources = [], {}, None
@@ -45,6 +46,10 @@ def sync(source, output):
         payloads[name + '.sha256'] = f'{digest}  {name}\n'.encode()
         payloads[name + '.json'] = (json.dumps(metadata, indent=2) + '\n').encode()
         assets.append({'filename': name, 'size': len(raw), 'sha256': digest})
+    if pins is not None:
+        for name, key in [('engine', 'engine'), ('keyboard', 'keyboard_head'), ('vial', 'vial')]:
+            if common_sources[key] != pins[name]['ref']:
+                raise ValueError(f'Firmware source does not match the release pin: {name}')
     payloads['sources.json'] = (json.dumps({'format': 'mejiro31-build-sources-v1',
                                           'sources': common_sources}, indent=2) + '\n').encode()
     payloads['manifest.json'] = (json.dumps({'format': 'mejiro31-firmware-v1', 'assets': assets}, indent=2) + '\n').encode()
@@ -66,7 +71,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', nargs='?', type=Path, default=ROOT.parent / 'qmk_firmware/.build')
     args = parser.parse_args()
-    sync(args.source, ROOT / 'site/firmware')
+    pins = json.loads((ROOT / 'firmware/sources.json').read_text())
+    sync(args.source, ROOT / 'site/firmware', pins)
 
 
 if __name__ == '__main__':

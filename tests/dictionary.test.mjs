@@ -6,7 +6,7 @@ const { entries, engine } = JSON.parse(readFileSync(new URL("../site/dictionary.
 const pins = JSON.parse(readFileSync(new URL("../firmware/dictionary-source.json", import.meta.url)));
 test("built-in dictionary is complete, pinned and searchable by kind, stroke and text", () => {
   assert.equal(engine, pins.ref);
-  assert.equal(entries.length, 2864);
+  assert.equal(entries.length, 2866);
   assert.equal(new Set(entries.map(r => `${r.kind}:${r.key}`)).size, entries.length);
   assert.ok(searchDictionary(entries, [], "A-", "4").some(r => r.key === "A-" && r.value === "あ" && r.row === "ge"));
   assert.ok(searchDictionary(entries, [], "この", "2").some(r => r.key === "K"));

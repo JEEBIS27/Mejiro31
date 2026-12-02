@@ -39,14 +39,20 @@ def main():
     helper = keyboard / 'keyboards/jeebis/mejiro31/build_vial.py'
     if not helper.is_file():
         raise ValueError('Pinned keyboard source must contain the unified Vial build helper')
-    command = ['python3', str(helper), '--work-dir', str(parent), '--prepare-only']
+    engine = checkout('engine', parent)
+    if subprocess.check_output(['git', 'status', '--porcelain'], cwd=engine, text=True).strip():
+        raise ValueError('Pinned Engine checkout contains local changes')
+    command = ['python3', str(helper), '--work-dir', str(parent), '--prepare-only',
+               '--engine-source', str(engine)]
     if args.skip_submodules:
         command.append('--skip-submodules')
     subprocess.run(command, check=True)
     vial = parent / 'vial'
     actual = json.loads((vial / '.mejiro31-vial-build.json').read_text())
     if actual['vial'] != SOURCES['vial']['ref'] or actual['engine'] != SOURCES['engine']['ref']:
-        raise ValueError('Site pins and keyboard-owned Vial build sources do not match')
+        raise ValueError('Prepared Vial and Engine revisions do not match the site pins')
+    manifest = vial / 'keyboards/jeebis/mejiro31/steno/rust/Cargo.toml'
+    run('cargo', 'generate-lockfile', '--offline', '--manifest-path', str(manifest))
     (vial / '.mejiro31-prepared.json').write_text(json.dumps(SOURCES, indent=2) + '\n')
     print(f'Prepared unified Mejiro31 Vial source: {vial}')
 

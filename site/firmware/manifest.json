@@ -3,13 +3,13 @@
   "assets": [
     {
       "filename": "mejiro31_jp.uf2",
-      "size": 670208,
-      "sha256": "930c4b6cc700772a6747ca1f0f27f2053eaaac3ddf406abe515c7e22fb60ce7a"
+      "size": 728576,
+      "sha256": "04745d2757e11c9387abfcf64e919b8b57c217d30d4791fe03d4b7f7e005348a"
     },
     {
       "filename": "mejiro31_en.uf2",
-      "size": 669696,
-      "sha256": "6b8b9bf4883807cf5d66cd2407857d0decf18ef30c85f28d338c1f11581276ca"
+      "size": 728576,
+      "sha256": "8220bfa5601bb9623f1267dab0fe510d51e9733c9e6c876d8b518699a6fdc30f"
     }
   ]
 }

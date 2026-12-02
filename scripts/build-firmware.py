@@ -9,10 +9,19 @@ import struct
 import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 
+def require_legacy_destination(output):
+    manifest = output / 'manifest.json'
+    if manifest.exists() and json.loads(manifest.read_text()).get('format') != 'mejiro31-firmware-v1':
+        raise ValueError("This Studio bundle uses the dedicated firmware repository. Use stage-update.py.")
+
+
 def verify_uf2(path):
-    raw = path.read_bytes()
+    return verify_image(path.read_bytes(), b'M31WEB01', 0x10200000 - 73728)
+
+
+def verify_image(raw, marker, flash_end):
     if not raw or len(raw) % 512:
-        raise ValueError(f'Invalid UF2 length: {path}')
+        raise ValueError('Invalid UF2 length')
     count = len(raw) // 512
     addresses = set()
     payload = bytearray()
@@ -23,12 +32,11 @@ def verify_uf2(path):
             raise ValueError('Invalid UF2 magic')
         if flags != 0x2000 or family != 0xe48bff56 or length != 256 or total != count or number != index:
             raise ValueError('Invalid RP2040 UF2 metadata')
-        # The board reserves its final 72 KiB flash for wear-levelled EEPROM.
-        if address % 256 or address < 0x10000000 or address + length > 0x10200000 - 73728 or address in addresses:
+        if address % 256 or address < 0x10000000 or address + length > flash_end or address in addresses:
             raise ValueError('Invalid UF2 flash address')
         addresses.add(address)
         payload.extend(block[32:32+length])
-    if b'M31WEB01' not in payload:
+    if marker not in payload:
         raise ValueError('Mejiro31 site protocol is missing from firmware')
     return hashlib.sha256(raw).hexdigest()
 
@@ -45,6 +53,14 @@ def main():
         p.error('Run scripts/prepare-firmware.py first; source must be an isolated prepared tree.')
     if json.loads((source / '.mejiro31-prepared.json').read_text()) != json.loads((ROOT / 'firmware/sources.json').read_text()):
         p.error('Pinned sources changed. Run scripts/prepare-firmware.py again.')
+    pins = json.loads((ROOT / 'firmware/sources.json').read_text())
+    actual = json.loads((source / '.mejiro31-vial-build.json').read_text())
+    sources = {key: actual[key] for key in ('engine', 'keyboard_head', 'vial')}
+    if (actual.get('engine_dirty')
+            or sources != {key: pins[name]['ref'] for key, name in
+                           [('engine', 'engine'), ('keyboard_head', 'keyboard'), ('vial', 'vial')]}):
+        p.error('Prepared firmware sources do not match the release pins.')
+    sources.update(engine_url=pins['engine']['url'], engine_ref=pins['engine']['ref'])
     data = json.loads((ROOT / 'site/data.json').read_text())
     layouts = [(i,x) for i,x in enumerate(data['layouts']) if a.layout == 'all' or x['id'] == a.layout]
     if not layouts: p.error('Unknown layout: ' + a.layout)
@@ -61,6 +77,9 @@ def main():
             shutil.copyfile(source / '.build/jeebis_mejiro31_vial.uf2', dest)
             digest = verify_uf2(dest)
             dest.with_suffix('.uf2.sha256').write_text(f'{digest}  {dest.name}\n')
+            metadata = dict(format='mejiro31-build-v1', filename=dest.name, sha256=digest,
+                            sources=sources, keymap='vial', profile=profile, layout=layout['id'])
+            dest.with_suffix('.uf2.json').write_text(json.dumps(metadata, indent=2) + '\n')
             print(f'Verified: {dest}', flush=True)
     (output / 'sources.json').write_text((ROOT / 'firmware/sources.json').read_text())
 

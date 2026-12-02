@@ -9,34 +9,30 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def demonstratives(text):
-    # Evaluate the Engine's declarative Rust table so both direct chords and
-    # left-side families keep the same spellings as the firmware.
-    with tempfile.TemporaryDirectory(prefix='mejiro-dictionary-') as temporary:
-        work = Path(temporary)
-        (work / 'tables.rs').write_text(text)
-        (work / 'export.rs').write_text(r"""
-#![allow(dead_code)]
-mod tables;
-fn get<'a, T>(table: &'a [(&str, T)], key: &str) -> Option<&'a T> {
-    table.iter().find(|(candidate, _)| *candidate == key).map(|(_, value)| value)
-}
+def demonstrative_entries(text):
+    start = text.index("pub(crate) struct Demonstrative")
+    end = text.index("pub(crate) fn demonstrative_direct", start)
+    program = text[start:end] + """
 fn main() {
-    for (root, family) in tables::DEMONSTRATIVES {
-        for (vowel, right, word) in family.direct {
-            println!("1\t{root}{vowel}-{right}\t{word}");
+    for (root, forms) in DEMONSTRATIVES {
+        for (vowel, right, reading) in forms.direct {
+            println!("1\t{root}{vowel}-{right}\t{reading}");
         }
-        for (vowel, word) in family.left {
-            println!("2\t{root}{vowel}\t{word}");
+        for (vowel, reading) in forms.left {
+            println!("2\t{root}{vowel}\t{reading}");
         }
     }
 }
-""")
-        binary = work / 'export'
-        subprocess.run(['rustc', '--edition=2024', str(work / 'export.rs'), '-o', str(binary)], check=True)
-        for line in subprocess.check_output([str(binary)], text=True).splitlines():
-            kind, key, value = line.split('\t')
-            yield dict(kind=int(kind), key=key, value=value, row='', context=0, hidden=False)
+"""
+    with tempfile.TemporaryDirectory() as directory:
+        rust = Path(directory) / 'demonstratives.rs'
+        binary = Path(directory) / 'demonstratives'
+        rust.write_text(program)
+        subprocess.run(['rustc', '--edition=2024', '-A', 'dead_code', rust, '-o', binary], check=True)
+        output = subprocess.check_output([binary], text=True)
+    for line in output.splitlines():
+        kind, key, reading = line.split('\t')
+        yield dict(kind=int(kind), key=key, value=reading, row='', context=0, hidden=False)
 
 
 def generate(source):
@@ -53,6 +49,9 @@ def generate(source):
     for row, name in [('sh', 'SAHEN_LIST'), ('kh', 'KAHEN_LIST')]:
         body = re.search(r'pub const ' + name + r':.*?= &\[(.*?)\n\];', text, re.S)
         endings[row] = re.findall(r'"([^"]*)"', body[1])[5]
+    # These rows use the registered stems from VERB_MAP, including the い of いく.
+    for row, base in {"iku": "k", "yuku": "k", "r-hon": "r", "kureru": "re"}.items():
+        endings[row] = endings[base]
     if not endings or endings.get('k') != 'く':
         raise ValueError('Incomplete verb inflection tables')
     entries = []
@@ -65,8 +64,9 @@ def generate(source):
         pattern = r'\("([^"]*)", &\["([^"]*)", "([^"]*)"\]\)' if kind == 4 else r'\("([^"]*)", "([^"]*)"\)'
         for match in re.findall(pattern, body[1]):
             entries.append(dict(kind=kind, key=match[0], value=match[1], row=match[2] if kind == 4 else '', context=0, hidden=False))
-    keys = {(entry['kind'], entry['key']) for entry in entries}
-    entries.extend(entry for entry in demonstratives(text) if (entry['kind'], entry['key']) not in keys)
+    existing = {(entry['kind'], entry['key']) for entry in entries}
+    entries.extend(entry for entry in demonstrative_entries(text)
+                   if (entry['kind'], entry['key']) not in existing)
     if len(entries) < 1000:
         raise ValueError('Unexpectedly incomplete dictionary export')
     if any(entry['kind'] == 4 and entry['row'] not in endings for entry in entries):

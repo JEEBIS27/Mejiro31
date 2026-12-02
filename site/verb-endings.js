@@ -31,5 +31,9 @@ export const verbEndings = {
   "we": "える",
   "ze": "ぜる",
   "sh": "する",
-  "kh": "くる"
+  "kh": "くる",
+  "iku": "く",
+  "yuku": "く",
+  "r-hon": "る",
+  "kureru": "れる"
 };
