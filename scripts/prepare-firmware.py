@@ -11,9 +11,9 @@ SOURCES = json.loads((ROOT / 'firmware/sources.json').read_text())
 def run(*args, cwd=None):
     subprocess.run(args, cwd=cwd, check=True)
 
-def checkout(name, parent):
+def checkout(name, parent, directory=None):
     spec = SOURCES[name]
-    dest = parent / name
+    dest = parent / (directory or name)
     if not (dest / '.git').exists():
         dest.mkdir(parents=True, exist_ok=True)
         run('git', 'init', str(dest))
@@ -39,7 +39,7 @@ def main():
     helper = keyboard / 'keyboards/jeebis/mejiro31/build_vial.py'
     if not helper.is_file():
         raise ValueError('Pinned keyboard source must contain the unified Vial build helper')
-    engine = checkout('engine', parent)
+    engine = checkout('engine', parent, 'Mejiro_Engine')
     if subprocess.check_output(['git', 'status', '--porcelain'], cwd=engine, text=True).strip():
         raise ValueError('Pinned Engine checkout contains local changes')
     command = ['python3', str(helper), '--work-dir', str(parent), '--prepare-only',
