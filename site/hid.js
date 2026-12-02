@@ -1,5 +1,5 @@
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
-import { t } from "./locale.js?v=20261127-english-copy";
+import { t } from "./locale.js?v=20261202-stroke-delay";
 import {
   UID,
   validateTiming,
@@ -11,7 +11,7 @@ import {
   decodeKeymap,
   validateSettings,
   changes,
-} from "./model.js?v=20261127-english-copy";
+} from "./model.js?v=20261202-stroke-delay";
 import {
   decodeRule,
   encodeRule,
@@ -136,7 +136,7 @@ export class MejiroHID {
     const result = await this.request(packet);
     if (result[0] !== 0xfa || result[1] !== 1 || result[2] !== op ||
         SIGNATURE.some((value, index) => value !== result[index + 4]))
-      fail("打鍵保留設定の応答が一致しません。");
+      fail(t("打鍵保留設定の応答が一致しません。"));
     if (op === 10 && result[3] === 2) {
       this.strokeDelayMax = 0;
       return {};
@@ -144,7 +144,7 @@ export class MejiroHID {
     if (result[3] === 1) fail("キーボードのロックを解除してください。");
     if (result[3] || result[26] < 1 || result[26] > 7 || result[27] > result[26] ||
         (depth !== undefined && result[27] !== depth))
-      fail("打鍵保留設定を読み書きできませんでした。");
+      fail(t("打鍵保留設定を読み書きできませんでした。"));
     this.strokeDelayMax = result[26];
     return { strokeDelay: result[27] };
   }
@@ -153,7 +153,7 @@ export class MejiroHID {
     if (!settings.strokeDelay) return;
     if (this.strokeDelayMax === undefined) await this.strokeDelay();
     if (settings.strokeDelay > this.strokeDelayMax)
-      fail("この打鍵数を保留するには対応ファームウェアが必要です。");
+      fail(t("この打鍵数を保留するには対応ファームウェアが必要です。"));
   }
   async settings(next) {
     if (next) {

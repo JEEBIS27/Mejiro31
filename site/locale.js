@@ -27,6 +27,14 @@ export function setSiteLanguage(language) {
 }
 
 const translations = new Map(`
+打鍵を保留する=Hold strokes
+保留する打鍵数=Strokes to hold
+メジロ式の打鍵を一時的に保留します。Enter（-n）で反映し、Undoで直前の保留を取り消します。=Hold Mejiro strokes temporarily. Enter (-n) sends held strokes, and Undo cancels the most recent one.
+指定した打鍵数を超えると、最も古い打鍵を入力に反映します。=The oldest stroke is sent when the queue exceeds this limit.
+この設定には対応ファームウェアが必要です。=This setting requires compatible firmware.
+打鍵保留設定の応答が一致しません。=Unexpected response from the keyboard while reading output delay.
+打鍵保留設定を読み書きできませんでした。=Could not read or save the output delay setting.
+この打鍵数を保留するには対応ファームウェアが必要です。=The keyboard firmware does not support holding this many strokes.
 メジロ式=Mejiro
 機能=Navigation
 サイドバーをたたむ=Collapse sidebar

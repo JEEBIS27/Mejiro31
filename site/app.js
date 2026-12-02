@@ -1,7 +1,7 @@
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
 import { detectPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=20261127-english-copy";
+import { english, t } from "./locale.js?v=20261202-stroke-delay";
 import { reverseLookup } from "./reverse.js?v=20261126-lexical";
 import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
@@ -30,8 +30,8 @@ import {
   sitePreset,
   selectBundledFirmware,
   supportedCode,
-} from "./model.js?v=20261127-english-copy";
-import { connectKeyboard } from "./hid.js?v=20261127-english-copy";
+} from "./model.js?v=20261202-stroke-delay";
+import { connectKeyboard } from "./hid.js?v=20261202-stroke-delay";
 import { ruleId, validateRules } from "./rules.js?v=20261031-cap96";
 import {
   boardKeys,
@@ -1015,8 +1015,14 @@ function render() {
   $("alt-enabled").checked = !!(state.settings.flags & 2);
   $("mejiro-enabled").checked = !!(state.settings.flags & 4);
   const delayUnavailable = !!state.client && !state.client.strokeDelayMax;
-  $("stroke-delay").value = state.settings.strokeDelay ?? 0;
-  $("stroke-delay").disabled = state.busy || delayUnavailable;
+  const delayEnabled = (state.settings.strokeDelay ?? 0) > 0;
+  const delayLimit = state.client?.strokeDelayMax || 7;
+  const delayDepth = $("stroke-delay");
+  for (const option of delayDepth.options) option.hidden = Number(option.value) > delayLimit;
+  delayDepth.value = Math.min(state.settings.strokeDelay || Number(delayDepth.value) || 1, delayLimit);
+  $("stroke-delay-enabled").checked = delayEnabled;
+  $("stroke-delay-enabled").disabled = state.busy || delayUnavailable;
+  delayDepth.disabled = state.busy || delayUnavailable || !delayEnabled;
   $("stroke-delay-support").hidden = !delayUnavailable;
   $("first-up").checked = state.settings.firstUp;
   const oldOutputFirmware = !!state.client && !state.client.outputSupported;
@@ -1410,8 +1416,8 @@ $("export").onclick = () =>
     makeBackup(state.profile, state.settings, state.keymap, state.rules),
   );
 $("import").onclick = () => $("import-file").click();
-$("stroke-delay").onchange = () => {
-  state.settings.strokeDelay = Number($("stroke-delay").value);
+$("stroke-delay-enabled").onchange = $("stroke-delay").onchange = () => {
+  state.settings.strokeDelay = $("stroke-delay-enabled").checked ? Number($("stroke-delay").value) : 0;
   touch();
 };
 
@@ -1443,7 +1449,7 @@ $("import-file").onchange = async () => {
     )
       return;
     if (state.client && parsed.settings.strokeDelay > (state.client.strokeDelayMax ?? 0))
-      throw Error("打鍵保留には対応ファームウェアが必要です。");
+      throw Error(t("この打鍵数を保留するには対応ファームウェアが必要です。"));
     state.profile = parsed.profile;
     state.settings = parsed.settings;
     if (state.settings.strokeDelay === undefined && state.client?.strokeDelayMax)
