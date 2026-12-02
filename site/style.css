@@ -417,6 +417,26 @@ progress {
 .setting-with-help p {
   margin: 6px 0 0;
 }
+.stroke-delay-options {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.stroke-delay-options[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.stroke-delay-options-inner {
+  min-height: 0;
+  overflow: clip;
+}
+.stroke-delay-options-inner > label {
+  padding: 16px 4px 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stroke-delay-options {
+    transition: grid-template-rows 240ms cubic-bezier(.2, .7, .2, 1), opacity 165ms ease-out;
+  }
+}
 .download-options {
   display: grid;
   grid-template-columns: 1fr 1fr;

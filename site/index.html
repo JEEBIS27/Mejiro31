@@ -9,10 +9,10 @@
       content="Mejiro31のキーマップ・入力設定・ファームウェア。"
     />
     <title>Mejiro31</title>
-    <link rel="stylesheet" href="./style.css?v=20261127-ime-motion" />
+    <link rel="stylesheet" href="./style.css?v=20261202-stroke-delay-reveal" />
     <link rel="stylesheet" href="./prism.css?v=20261127-english-copy" />
     <script type="module" src="./ui.js?v=20261127-english-copy"></script>
-    <script type="module" src="./app.js?v=20261202-stroke-delay"></script>
+    <script type="module" src="./app.js?v=20261202-stroke-delay-reveal"></script>
   </head>
   <body>
     <aside class="sidebar" aria-label="Mejiro31">
@@ -452,24 +452,28 @@
               <div class="setting-with-help">
                 <label class="checkbox-label">
                   <input id="stroke-delay-enabled" type="checkbox" role="switch"
-                         aria-describedby="stroke-delay-help stroke-delay-support" />
+                         aria-controls="stroke-delay-options" aria-describedby="stroke-delay-help stroke-delay-support" />
                   打鍵を保留する
                 </label>
                 <p id="stroke-delay-help" class="fine">メジロ式の打鍵を一時的に保留します。Enter（-n）で反映し、Undoで直前の保留を取り消します。</p>
                 <p id="stroke-delay-support" class="fine" hidden>この設定には対応ファームウェアが必要です。</p>
+                <div id="stroke-delay-options" class="stroke-delay-options" inert>
+                  <div class="stroke-delay-options-inner">
+                  <label for="stroke-delay">保留する打鍵数
+                    <select id="stroke-delay" name="stroke-delay" aria-describedby="stroke-delay-count-help" disabled>
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                      <option value="6">6</option>
+                      <option value="7">7</option>
+                    </select>
+                    <small id="stroke-delay-count-help" class="fine">指定した打鍵数を超えると、最も古い打鍵を入力に反映します。</small>
+                  </label>
+                  </div>
+                </div>
               </div>
-              <label for="stroke-delay">保留する打鍵数
-                <select id="stroke-delay" name="stroke-delay" aria-describedby="stroke-delay-count-help" disabled>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
-                  <option value="5">5</option>
-                  <option value="6">6</option>
-                  <option value="7">7</option>
-                </select>
-                <small id="stroke-delay-count-help" class="fine">指定した打鍵数を超えると、最も古い打鍵を入力に反映します。</small>
-              </label>
               <label for="output-mode">出力方式
                 <select id="output-mode" aria-describedby="output-kana-help output-support">
                   <option value="romaji">ローマ字</option>
