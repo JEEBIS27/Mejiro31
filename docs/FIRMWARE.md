@@ -107,3 +107,7 @@ QMKの標準Tap-Holdは無効にしており、`MT` / `LT` を直接置く設定
 ## English
 
 [English firmware guide](FIRMWARE_EN.md)
+
+## 配布前の照合
+
+Engine や QMK を更新したら、`firmware/sources.json` の各参照を更新し、その組み合わせで Vial の JP・EN を再生成します。`scripts/sync-firmware.py` で同梱するときに、両方の UF2 の SHA-256 と Engine・QMK・Vial のコミットを照合します。公開前に `npm test` を実行し、同梱ファイルと照合結果を確認します。

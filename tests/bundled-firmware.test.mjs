@@ -65,3 +65,15 @@ test("site standard Tap/Hold maps match the defaults inside each distributed UF2
     );
   }
 });
+
+test("bundled Vial images match the keyboard, Engine and Vial pins", () => {
+  if (manifest.format !== "mejiro31-firmware-v1") return;
+  const pins = JSON.parse(readFileSync(new URL("../firmware/sources.json", import.meta.url)));
+  for (const asset of manifest.assets) {
+    const metadata = JSON.parse(readFileSync(new URL(asset.filename + ".json", root)));
+    assert.equal(metadata.sha256, asset.sha256);
+    assert.equal(metadata.sources.engine, pins.engine.ref);
+    assert.equal(metadata.sources.keyboard_head, pins.keyboard.ref);
+    assert.equal(metadata.sources.vial, pins.vial.ref);
+  }
+});
