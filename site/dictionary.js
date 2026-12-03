@@ -1,4 +1,4 @@
-import { ruleId } from "./rules.js";
+import { ruleId, validateRules } from "./rules.js?v=20261203-dictionary-assignments";
 import { verbEndings } from "./verb-endings.js";
 export const ruleNames = [
   "ユーザー辞書",
@@ -34,4 +34,22 @@ export function searchDictionary(builtins, overrides, query = "", kind = "") {
         ).includes(term),
       ),
   ).sort((a, b) => rank(a) - rank(b));
+}
+
+export function findDictionaryAssignments(builtins, overrides, kind, key) {
+  const builtin = builtins.find(rule => rule.kind === kind && rule.key === key);
+  const override = overrides.find(rule => rule.kind === kind && rule.key === key);
+  const other = new Map();
+  for (const rule of [...builtins, ...overrides]) {
+    if (rule.key === key && rule.kind !== kind) other.set(rule.kind, rule);
+  }
+  return { builtin, override, other: [...other.values()] };
+}
+
+export function saveDictionaryAssignment(overrides, rule, previousId) {
+  const targetId = ruleId(rule);
+  return validateRules([
+    ...overrides.filter(entry => ruleId(entry) !== previousId && ruleId(entry) !== targetId),
+    rule,
+  ]);
 }

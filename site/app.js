@@ -8,9 +8,11 @@ import { grammarSpans } from "./grammar.js?v=20261126-lexical";
 import { captureKey, isModifierEvent } from "./key-capture.js";
 import {
   dictionaryReading,
+  findDictionaryAssignments,
+  saveDictionaryAssignment,
   ruleNames,
   searchDictionary,
-} from "./dictionary.js?v=20261126-lexical";
+} from "./dictionary.js?v=20261203-dictionary-assignments";
 import { createKeyIcon } from "./key-icons.js?v=20261127-layout-icon";
 import { downloadKeymapPNG } from "./keymap-image.js?v=20261127-layout-icon";
 import { keyDescription, keyName, macKeySymbol, stenoKeyLegend } from "./key-names.js?v=20261127-steno-caps";
@@ -30,9 +32,9 @@ import {
   sitePreset,
   selectBundledFirmware,
   supportedCode,
-} from "./model.js?v=20261202-stroke-delay";
-import { connectKeyboard } from "./hid.js?v=20261202-stroke-delay";
-import { ruleId, validateRules } from "./rules.js?v=20261031-cap96";
+} from "./model.js?v=20261203-dictionary-assignments";
+import { connectKeyboard } from "./hid.js?v=20261203-dictionary-assignments";
+import { ruleId, validRuleKey } from "./rules.js?v=20261203-dictionary-assignments";
 import {
   boardKeys,
   labelFontSize,
@@ -321,10 +323,12 @@ $("layers").replaceChildren(
     return b;
   }),
 );
-function confirmAction(message) {
+function confirmAction(message, title = "編集中の設定があります", action = "続ける") {
   return new Promise((resolve) => {
     const dialog = $("confirm-dialog");
+    $("confirm-title").textContent = title;
     $("confirm-message").textContent = message;
+    dialog.querySelector('[value="continue"]').textContent = action;
     dialog.returnValue = "";
     dialog.addEventListener(
       "close",
@@ -536,6 +540,7 @@ $("reverse-form").onsubmit = async (event) => {
 let editingRule = null;
 let dictionary = [];
 let dictionaryError = "";
+let dictionaryReady = false;
 let dictionaryLimit = 100;
 function editRule(rule) {
   editingRule = state.rules.some((entry) => ruleId(entry) === ruleId(rule))
@@ -547,16 +552,55 @@ function editRule(rule) {
   } catch {}
   $("rule-key").value = rule.key;
   $("rule-value").value = rule.value;
-  $("rule-hidden").checked = rule.hidden;
   $("rule-row").value = rule.row;
   $("rule-context").value = rule.context;
-  $("rule-submit").textContent = editingRule ? "変更を反映" : "辞書に追加";
+  $("rule-form-title").textContent = "割り当てを編集";
   $("rule-cancel").hidden = false;
   updateRuleFields();
-  $("rule-key").focus();
+  $("rule-value").focus();
 }
 let spellingSearch = null;
 let readingSearch = null;
+function dictionaryAction(rule, label, action, handler) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "button";
+  button.textContent = label;
+  button.disabled = state.busy;
+  button.dataset.motionKey = ruleId(rule) + ":" + action;
+  button.onclick = handler;
+  return button;
+}
+function builtInRule(rule) {
+  return dictionary.find(entry => ruleId(entry) === ruleId(rule));
+}
+function displayRuleValue(rule) {
+  return rule ? dictionaryReading(rule) || "（空文字）" : "（出力なし）";
+}
+async function disableDictionaryRule(rule) {
+  const label = `${rule.key || "（空）"} の「${displayRuleValue(rule)}」`;
+  if (!(await confirmAction(
+    `${label}の内蔵の割り当てを無効にします。別の入力規則が適用される場合があります。`,
+    "内蔵の割り当てを無効にしますか？",
+    "この割り当てを使わない",
+  ))) return;
+  try {
+    state.rules = saveDictionaryAssignment(state.rules, {
+      kind: rule.kind, key: rule.key, value: "", row: "", context: 0, hidden: true,
+    });
+    if (editingRule === ruleId(rule)) clearRuleForm();
+    touch();
+    $("dictionary-search").focus();
+  } catch (error) {
+    status(error.message, "error");
+  }
+}
+function removeRule(rule, focusId) {
+  state.rules = state.rules.filter(entry => ruleId(entry) !== ruleId(rule));
+  if (editingRule === ruleId(rule)) clearRuleForm();
+  touch();
+  $(focusId).focus();
+}
 function dictionaryResult({ title, description, rule }) {
   const row = document.createElement("div");
   row.className = "rule-item dictionary-result";
@@ -565,15 +609,12 @@ function dictionaryResult({ title, description, rule }) {
   const value = document.createElement("span");
   value.textContent = description;
   row.append(label, value);
-  if (rule) {
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "button";
-    edit.textContent = "編集";
-    edit.disabled = state.busy;
-    edit.dataset.motionKey = ruleId(rule) + ":edit";
-    edit.onclick = () => editRule(rule);
-    row.append(edit);
+  if (rule?.hidden) {
+    row.append(dictionaryAction(rule, builtInRule(rule) ? "内蔵の割り当てに戻す" : "無効化を取り消す", "restore", () => removeRule(rule, "dictionary-search")));
+  } else if (rule) {
+    row.append(dictionaryAction(rule, "出力を変更", "edit", () => editRule(rule)));
+    if (!rule.custom)
+      row.append(dictionaryAction(rule, "この割り当てを使わない", "disable", () => disableDictionaryRule(rule)));
   }
   return row;
 }
@@ -682,7 +723,7 @@ function editableDictionaryResult(rule) {
   return {
     rule,
     title: `${ruleNames[rule.kind]} · ${rule.key || "（空）"}`,
-    description: `${rule.hidden ? "無効" : dictionaryReading(rule) || "（空文字）"}${rule.row ? ` · ${rule.row}行` : ""} · ${rule.custom ? "ユーザー設定" : "標準"}`,
+    description: `${rule.hidden ? "無効" : dictionaryReading(rule) || "（空文字）"}${rule.row ? ` · ${rule.row}行` : ""} · ${rule.custom ? "自分の登録" : "内蔵辞書"}`,
   };
 }
 function updateDictionarySearch(event) {
@@ -697,18 +738,19 @@ $("dictionary-more").onclick = () => {
   dictionaryLimit += 100;
   renderDictionary();
 };
-fetch("./dictionary.json?v=004a3fb")
+fetch("./dictionary.json?v=20261203-dictionary-assignments")
   .then((response) => {
     if (!response.ok) throw Error("辞書の読み込みに失敗しました。");
     return response.json();
   })
   .then((data) => {
     dictionary = data.entries;
-    renderDictionary();
+    dictionaryReady = true;
+    renderRules();
   })
   .catch((error) => {
     dictionaryError = error.message;
-    renderDictionary();
+    renderRules();
   });
 function renderRules() {
   if (reverseRuleSnapshot !== null && reverseRuleSnapshot !== JSON.stringify(state.rules)) {
@@ -717,6 +759,7 @@ function renderRules() {
     $("reverse-status").textContent = "辞書設定が変わりました。再検索してください。";
   }
   renderDictionary();
+  renderRuleConflict();
   const list = $("rule-list");
   const rows = [];
   if (!state.rules.length) {
@@ -731,30 +774,15 @@ function renderRules() {
     const title = document.createElement("strong");
     title.textContent = `${ruleNames[rule.kind]} · ${rule.key || "（空）"}`;
     const value = document.createElement("span");
+    const original = builtInRule(rule);
     value.textContent = rule.hidden
-      ? "標準項目を無効化"
-      : `${rule.value}${rule.row ? ` · ${rule.row}行` : ""}`;
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "button";
-    edit.textContent = "編集";
-    edit.disabled = state.busy;
-    edit.dataset.motionKey = ruleId(rule) + ":edit";
-    edit.onclick = () => editRule(rule);
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "button";
-    remove.textContent = "削除";
-    remove.disabled = state.busy;
-    remove.dataset.motionKey = ruleId(rule) + ":remove";
-    remove.onclick = () => {
-      state.rules = state.rules.filter(
-        (entry) => ruleId(entry) !== ruleId(rule),
-      );
-      if (editingRule === ruleId(rule)) clearRuleForm();
-      touch();
-    };
-    item.append(title, value, edit, remove);
+      ? `${original ? displayRuleValue(original) + " · " : ""}無効`
+      : displayRuleValue(rule);
+    item.append(title, value);
+    if (!rule.hidden)
+      item.append(dictionaryAction(rule, "出力を変更", "edit", () => editRule(rule)));
+    item.append(dictionaryAction(rule, original ? "内蔵の割り当てに戻す" : rule.hidden ? "無効化を取り消す" : "削除",
+      "remove", () => removeRule(rule, "rule-key")));
     rows.push(item);
   }
   replaceButtons(list, rows);
@@ -778,19 +806,67 @@ function updateRuleFields() {
   $("rule-key").placeholder = `例：${example.key}`;
   $("rule-value").placeholder = `例：${example.value}`;
   $("rule-row").placeholder = `例：${example.row || "r"}`;
-  const editingValue = !$("rule-hidden").checked;
-  showDependentSettings("rule-value-options", editingValue, "rule-hidden");
-  showDependentSettings("rule-row-options", editingValue && kind === 4, editingValue ? "rule-kind" : "rule-hidden");
-  showDependentSettings("rule-context-options", editingValue && kind === 1, editingValue ? "rule-kind" : "rule-hidden");
+  showDependentSettings("rule-row-options", kind === 4, "rule-kind");
+  showDependentSettings("rule-context-options", kind === 1, "rule-kind");
   $("rule-key").required = kind !== 2;
-  $("rule-value").disabled = $("rule-hidden").checked || state.busy;
+  renderRuleConflict();
 }
+function readRuleForm() {
+  const kind = Number($("rule-kind").value);
+  return {
+    kind,
+    key: $("rule-key").value.trim(),
+    value: $("rule-value").value,
+    row: kind === 4 ? $("rule-row").value.trim() : "",
+    context: kind === 1 ? Number($("rule-context").value) : 0,
+    hidden: false,
+  };
+}
+function renderRuleConflict() {
+  const rule = readRuleForm();
+  const { key, kind } = rule;
+  const entered = validRuleKey(kind, key);
+  $("rule-conflict").hidden = !entered;
+  const submit = $("rule-submit");
+  if (!entered) {
+    submit.textContent = "新しい割り当てを追加";
+    return;
+  }
+  const { builtin, override, other } = findDictionaryAssignments(dictionary, state.rules, kind, key);
+  const current = override ?? builtin;
+  const chord = key || "空のストローク";
+  $("rule-current").textContent = current
+    ? current.hidden
+      ? `${chord}の割り当ては無効です${builtin ? `（内蔵辞書は「${displayRuleValue(builtin)}」）` : ""}。`
+      : `${chord}は${override ? "登録済み" : "内蔵辞書"}の「${displayRuleValue(current)}」に割り当てられています。`
+    : dictionaryReady
+      ? `この種類では ${chord} は辞書に登録されていません。`
+      : dictionaryError ? "内蔵辞書の割り当てを確認できません。" : "内蔵辞書を照合中…";
+  const moved = editingRule && editingRule !== ruleId(rule)
+    ? state.rules.find(entry => ruleId(entry) === editingRule) : null;
+  const change = [];
+  if (current && (rule.value || [2, 3].includes(kind))) {
+    change.push(`${current.hidden ? "無効" : displayRuleValue(current)} → ${displayRuleValue(rule)}`);
+  }
+  if (moved) change.push(`変更元の ${ruleNames[moved.kind]} ${moved.key || "（空）"} の登録は削除されます。`);
+  $("rule-change").hidden = !change.length;
+  $("rule-change").textContent = change.join(" ");
+  $("rule-other").hidden = !other.length;
+  $("rule-other").textContent = other.length
+    ? `同じストロークの別の種類 · ${other.map(entry =>
+      `${ruleNames[entry.kind]}「${entry.hidden ? "無効" : displayRuleValue(entry)}」`).join("、")}`
+    : "";
+  const label = override || moved ? "登録を更新" : builtin ? "この割り当てを上書き"
+    : dictionaryReady ? "新しい割り当てを追加" : "割り当てを登録";
+  if (submit.textContent.trim() !== label) submit.textContent = label;
+}
+
 function clearRuleForm() {
   editingRule = null;
   const kind = $("rule-kind").value;
   $("rule-form").reset();
   $("rule-kind").value = kind;
-  $("rule-submit").textContent = "辞書に追加";
+  $("rule-form-title").textContent = "新しい割り当てを追加";
   $("rule-cancel").hidden = true;
   updateRuleFields();
 }
@@ -805,28 +881,18 @@ $("rule-kind").onchange = () => {
   } catch {}
   updateRuleFields();
 };
-$("rule-hidden").onchange = updateRuleFields;
-$("rule-cancel").onclick = clearRuleForm;
+for (const id of ["rule-key", "rule-value", "rule-row"]) {
+  $(id).addEventListener("input", event => { if (!event.isComposing) renderRuleConflict(); });
+  $(id).addEventListener("compositionend", renderRuleConflict);
+}
+$("rule-cancel").onclick = () => {
+  clearRuleForm();
+  $("rule-key").focus();
+};
 $("rule-form").onsubmit = (event) => {
   event.preventDefault();
-  const kind = Number($("rule-kind").value);
-  const rule = {
-    kind,
-    key: $("rule-key").value.trim(),
-    value: $("rule-hidden").checked ? "" : $("rule-value").value,
-    row:
-      !$("rule-hidden").checked && kind === 4 ? $("rule-row").value.trim() : "",
-    context:
-      !$("rule-hidden").checked && kind === 1
-        ? Number($("rule-context").value)
-        : 0,
-    hidden: $("rule-hidden").checked,
-  };
   try {
-    const next = state.rules.filter((entry) => ruleId(entry) !== editingRule);
-    next.push(rule);
-    validateRules(next);
-    state.rules = next;
+    state.rules = saveDictionaryAssignment(state.rules, readRuleForm(), editingRule);
     clearRuleForm();
     touch();
   } catch (error) {
@@ -1066,7 +1132,6 @@ function render() {
   }
   $("timing-support").hidden = !state.client || !!state.client.timingSupported;
   renderRules();
-  $("rule-value").disabled = state.busy || $("rule-hidden").checked;
   for (const id of [
     "tap-code",
     "hold-code",
@@ -1085,7 +1150,6 @@ function render() {
     "rule-context",
     "rule-submit",
     "rule-cancel",
-    "rule-hidden",
   ])
     $(id).disabled = state.busy;
   $("apply-key").disabled = true;

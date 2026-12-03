@@ -1258,7 +1258,17 @@ dialog::backdrop {
 .rule-item span { flex: 1; overflow-wrap: anywhere; }
 .rule-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .rule-form label { display: grid; gap: 5px; }
-.rule-actions { display: flex; gap: 8px; align-items: end; }
+.rule-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.rule-list .rule-item { flex-wrap: wrap; }
+.rule-conflict {
+  grid-column: 1 / -1;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.rule-conflict p { margin: 0; }
+.rule-conflict p + p:not([hidden]) { margin-top: 6px; }
 @media (max-width: 700px) { .rule-form { grid-template-columns: 1fr; } }
 
 .rule-form label.checkbox-label {
