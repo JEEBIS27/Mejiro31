@@ -11,18 +11,23 @@ const patterns = [
 ];
 const sendable = /^[\x20-\x7e\u3040-\u309f、。・※「」『』（）【】〈〉《》‖…←↓↑→～＊？！　]*$/u;
 export const ruleId = ({ kind, key }) => `${kind}:${key}`;
+export function validRuleKey(kind, key) {
+  return typeof key === 'string' && (key !== '' || kind === 2) &&
+    key.length <= 32 && (patterns[kind]?.test(key) ?? false);
+}
 export function validateRule(rule) {
   if (!rule || !Number.isInteger(rule.kind) || rule.kind < 0 || rule.kind > 4 ||
-      typeof rule.key !== 'string' || !patterns[rule.kind].test(rule.key) ||
-      (!rule.key && rule.kind !== 2) ||
+      !validRuleKey(rule.kind, rule.key) ||
       !Number.isInteger(rule.context) || rule.context < 0 || rule.context > 8 ||
       (rule.kind !== 1 && rule.context !== 0) ||
       typeof rule.hidden !== 'boolean' ||
       typeof rule.value !== 'string' || typeof rule.row !== 'string' ||
       (!rule.hidden && !rule.value && ![2, 3].includes(rule.kind)) ||
       !sendable.test(rule.value) ||
-      (rule.kind === 4 ? !/^(sh|kh|[a-z]{1,2})$/.test(rule.row) : rule.row !== '') ||
-      encoder.encode(rule.key).length > 32 || encoder.encode(rule.value).length > 96 ||
+      (rule.kind === 4
+        ? !(rule.hidden && !rule.row) && !/^(?:[a-z]{1,2}|godan-[kr]|iku|yuku|aru|kureru|k-sokuon|r-hon|w-u|sh-sa)$/.test(rule.row)
+        : rule.row !== '') ||
+      encoder.encode(rule.value).length > 96 ||
       encoder.encode(rule.row).length > 8)
     throw Error('辞書項目のキー・文字列・活用行が対応していません。');
   return rule;

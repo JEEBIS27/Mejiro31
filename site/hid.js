@@ -11,14 +11,14 @@ import {
   decodeKeymap,
   validateSettings,
   changes,
-} from "./model.js?v=20261202-stroke-delay";
+} from "./model.js?v=20261203-dictionary-assignments";
 import {
   decodeRule,
   encodeRule,
   ruleId,
   validateRules,
   RULE_CAPACITY,
-} from "./rules.js?v=20261031-cap96";
+} from "./rules.js?v=20261203-dictionary-assignments";
 const SIGNATURE = Array.from("M31WEB01", (c) => c.charCodeAt(0));
 const RULE_SIGNATURE = Array.from("M31RUL01", (c) => c.charCodeAt(0));
 const fail = (message) => {

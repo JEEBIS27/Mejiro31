@@ -9,10 +9,10 @@
       content="Mejiro31のキーマップ・入力設定・ファームウェア。"
     />
     <title>Mejiro31</title>
-    <link rel="stylesheet" href="./style.css?v=20261202-settings-order" />
+    <link rel="stylesheet" href="./style.css?v=20261203-dictionary-assignments" />
     <link rel="stylesheet" href="./prism.css?v=20261202-dependent-settings" />
     <script type="module" src="./ui.js?v=20261127-english-copy"></script>
-    <script type="module" src="./app.js?v=20261202-settings-order"></script>
+    <script type="module" src="./app.js?v=20261203-dictionary-assignments"></script>
   </head>
   <body>
     <aside class="sidebar" aria-label="Mejiro31">
@@ -579,8 +579,9 @@
             <button id="dictionary-more" type="button" class="button" hidden>
               さらに表示
             </button>
-            <h3>登録した設定</h3>
+            <h3>辞書の変更</h3>
             <div id="rule-list" class="rule-list"></div>
+            <h3 id="rule-form-title">新しい割り当てを追加</h3>
             <form id="rule-form" class="rule-form">
               <label
                 >種類<select id="rule-kind" aria-controls="rule-row-options rule-context-options">
@@ -592,24 +593,10 @@
                 </select></label
               >
               <label
-                >ストローク<input id="rule-key" placeholder="例：A-" required
+                >ストローク<input id="rule-key" name="rule-key" placeholder="例：A-" autocomplete="off" spellcheck="false" required
               /></label>
 
-              <label
-                class="checkbox-label"
-                data-tip="この種類・ストロークの内蔵辞書項目を無効にします。登録した無効化項目を削除すると元に戻ります。"
-                ><input
-                  id="rule-hidden" aria-controls="rule-value-options rule-row-options rule-context-options"
-                  type="checkbox" role="switch"
-                />標準項目を無効化</label
-              >
-              <div id="rule-value-options" class="dependent-settings" inert>
-                <div class="dependent-settings-clip">
-                  <div class="dependent-settings-content">
-                    <label>出力する文字<input id="rule-value" placeholder="例：あ" /></label>
-                  </div>
-                </div>
-              </div>
+              <label>出力する文字<input id="rule-value" placeholder="例：あ" /></label>
               <div id="rule-row-options" class="dependent-settings" inert>
                 <div class="dependent-settings-clip">
                   <div class="dependent-settings-content">
@@ -636,9 +623,14 @@
                   </div>
                 </div>
               </div>
+              <div id="rule-conflict" class="rule-conflict fine" role="status" hidden>
+                <p id="rule-current"></p>
+                <p id="rule-change" hidden></p>
+                <p id="rule-other" hidden></p>
+              </div>
               <div class="rule-actions">
                 <button type="submit" class="button dark" id="rule-submit">
-                  辞書に追加</button
+                  新しい割り当てを追加</button
                 ><button type="button" class="button" id="rule-cancel" hidden>
                   編集をやめる
                 </button>

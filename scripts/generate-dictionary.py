@@ -35,6 +35,15 @@ fn main() {
         yield dict(kind=int(kind), key=key, value=reading, row='', context=0, hidden=False)
 
 
+def fixed_ending_entries(text):
+    section = text.split('const FIXED_ENDINGS:', 1)[1].split('pub const ROMAJI:', 1)[0]
+    contexts = {'Plain': 1, 'Continuative': 2, 'Incomplete': 2, 'Noun': 5}
+    for key, value, context in re.findall(
+        r'\("([^"]*)", FixedEnding::(?:fixed|adjective)\("([^"]*)", (\w+)\)\)', section
+    ):
+        yield dict(kind=1, key=key, value=value, row='', context=contexts[context], hidden=False)
+
+
 def generate(source):
     revision = json.loads((ROOT / 'firmware/dictionary-source.json').read_text())['ref']
     source_ref = revision
@@ -66,6 +75,7 @@ def generate(source):
         pattern = r'\("([^"]*)", &\["([^"]*)", "([^"]*)"\]\)' if kind == 4 else r'\("([^"]*)", "([^"]*)"\)'
         for match in re.findall(pattern, body[1]):
             entries.append(dict(kind=kind, key=match[0], value=match[1], row=match[2] if kind == 4 else '', context=0, hidden=False))
+    entries.extend(fixed_ending_entries(text))
     existing = {(entry['kind'], entry['key']) for entry in entries}
     entries.extend(entry for entry in demonstrative_entries(text)
                    if (entry['kind'], entry['key']) not in existing)
