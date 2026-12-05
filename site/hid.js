@@ -1,4 +1,4 @@
-import { readProfile, saveProfile } from "./rmk-profile.js?v=rmk1";
+import { readProfile, saveProfile } from "./rmk-profile.js?v=timing100-500";
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
 import { t } from "./locale.js?v=20261202-stroke-delay";
 import {
@@ -12,7 +12,7 @@ import {
   decodeKeymap,
   validateSettings,
   changes,
-} from "./model.js?v=rmk1";
+} from "./model.js?v=timing100-500";
 import {
   decodeRule,
   encodeRule,

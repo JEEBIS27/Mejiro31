@@ -9,9 +9,9 @@ export const KEY_COUNT = 58,
 export const UID = [77, 51, 49, 87, 69, 66, 48, 49];
 export const clone = (value) => structuredClone(value);
 export const DEFAULT_TIMING = Object.freeze({
-  combo: 150,
+  combo: 100,
   continuation: 50,
-  hold: 300,
+  hold: 500,
 });
 export function validateTiming(timing) {
   if (

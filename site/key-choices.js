@@ -1,5 +1,5 @@
 import { keyName } from "./key-names.js?v=20261127-steno-caps";
-import { supportedCode } from "./model.js?v=rmk1";
+import { supportedCode } from "./model.js?v=timing100-500";
 export function keyChoices(
   data,
   nameFor,

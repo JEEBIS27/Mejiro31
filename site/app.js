@@ -32,8 +32,8 @@ import {
   sitePreset,
   selectBundledFirmware,
   supportedCode,
-} from "./model.js?v=rmk1";
-import { connectKeyboard } from "./hid.js?v=rmk1";
+} from "./model.js?v=timing100-500";
+import { connectKeyboard } from "./hid.js?v=timing100-500";
 import { ruleId, validRuleKey } from "./rules.js?v=20261203-dictionary-assignments";
 import {
   boardKeys,

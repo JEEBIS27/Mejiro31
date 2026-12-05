@@ -1,5 +1,5 @@
 // RMK studio protocol v1. Coordinates here are logical positions, including combos.
-import { DEFAULT_REPEAT, DEFAULT_TIMING, HOST_MODES, KEY_COUNT, LAYERS, supportedCode, validateSettings } from "./model.js?v=rmk1";
+import { DEFAULT_REPEAT, DEFAULT_TIMING, HOST_MODES, KEY_COUNT, LAYERS, supportedCode, validateSettings } from "./model.js?v=timing100-500";
 import { decodeRule, encodeRule, RULE_CAPACITY, validateRules } from "./rules.js?v=rmk1";
 
 const dictionaryOffset = 16 + 2 * KEY_COUNT * LAYERS;
