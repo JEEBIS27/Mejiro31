@@ -32,8 +32,8 @@ import {
   sitePreset,
   selectBundledFirmware,
   supportedCode,
-} from "./model.js?v=20261203-dictionary-assignments";
-import { connectKeyboard } from "./hid.js?v=20261203-dictionary-assignments";
+} from "./model.js?v=rmk1";
+import { connectKeyboard } from "./hid.js?v=rmk1";
 import { ruleId, validRuleKey } from "./rules.js?v=20261203-dictionary-assignments";
 import {
   boardKeys,
@@ -1583,21 +1583,21 @@ $("connect").onclick = async () => {
     const result = await connectKeyboard(data);
     if (!result) return;
     client = result.client;
-    Object.assign(result.settings, await client.shortcuts());
     if (english && client.profile !== "en")
       throw Error("This keyboard is running an incompatible firmware profile.");
-    const keymap = await client.readKeymap((p) => ($("progress").value = p));
-    const rules = await client.readRules((p) => ($("progress").value = p));
+    const { keymap, rules, settings } = await client.readConfiguration(
+      result.settings, (p) => ($("progress").value = p),
+    );
     state.unlocked = !!(await client.unlockStatus())[0];
     state.client = client;
     state.profile = client.profile;
-    state.settings = result.settings;
+    state.settings = settings;
     state.keymap = keymap;
     state.rules = rules;
     state.baseline = {
       rules: clone(rules),
       keymap: clone(keymap),
-      settings: clone(result.settings),
+      settings: clone(settings),
     };
     state.modified = false;
     status(
@@ -1625,19 +1625,11 @@ async function saveChanges() {
   state.saving = true;
   busy(true);
   try {
-    const result = await client.save(
-      state.baseline.keymap,
-      state.keymap,
-      state.settings,
-      (p) => ($("progress").value = p),
-    );
-    const rules = await client.saveRules(
-      state.baseline.rules,
-      state.rules,
-      (p) => ($("progress").value = p),
-    );
+    const result = await client.saveConfiguration(state.baseline, {
+      keymap: state.keymap, rules: state.rules, settings: state.settings,
+    }, (p) => ($("progress").value = p));
     if (state.client !== client || client.disconnected) throw Error(t("デバイスが切断されました"));
-    state.baseline = { ...clone(result), rules: clone(rules) };
+    state.baseline = clone(result);
     state.modified = false;
     saveConfirmationTimer = setTimeout(() => {
       saveConfirmationTimer = undefined;

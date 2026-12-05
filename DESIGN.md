@@ -9,3 +9,7 @@ Use the shared dependent-settings transition for both opening and closing. Close
 ## Dictionary assignments
 
 Identify a dictionary entry by both its rule kind and its stroke. Show the current assignment and the effect of saving before the user submits. List matches in other kinds as context. Offer actions to disable or restore an assignment alongside the entry they affect.
+
+## Firmware compatibility
+
+Use the same connect, unlock, and save actions for Vial and RMK. Use the connected firmware's capabilities to disable settings it cannot apply.

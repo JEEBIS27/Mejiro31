@@ -32,7 +32,21 @@ export function validateTiming(timing) {
   return timing;
 }
 export const OUTPUT_GAPS = Object.freeze([0, 2, 5, 10]);
+export const DEFAULT_REPEAT = Object.freeze({ enabled: false, delay: 200, interval: 30 });
+export const HOST_MODES = ["default", "standard", "mac"];
+export function validateRepeat(repeat) {
+  if (!repeat || typeof repeat.enabled !== "boolean" ||
+      !Number.isInteger(repeat.delay) || repeat.delay < 1 || repeat.delay > 5000 ||
+      !Number.isInteger(repeat.interval) || repeat.interval < 1 || repeat.interval > 1000)
+    throw Error("リピートの開始時間は1〜5000ms、間隔は1〜1000msで指定してください。");
+}
 export function validateSettings(settings, data) {
+  if (settings?.repeat !== undefined) validateRepeat(settings.repeat);
+  if (settings?.hostMode !== undefined && !HOST_MODES.includes(settings.hostMode))
+    throw Error("ショートカットのOS設定が不正です。");
+  if (settings?.strokeReleaseSymbols !== undefined &&
+      (!Number.isInteger(settings.strokeReleaseSymbols) || settings.strokeReleaseSymbols < 0 || settings.strokeReleaseSymbols > 15))
+    throw Error("記号での保留解除設定が不正です。");
   if (settings?.timing !== undefined) validateTiming(settings.timing);
   if (
     !settings ||
@@ -72,6 +86,13 @@ export function supportedCode(code) {
     (code >= 0x7e00 && code <= 0x7e06) || // boot, Mejiro
     (code >= 0x74c0 && code <= 0x74e9)
   ); // STN usages in the pinned firmware.
+}
+// QMK embeds consumer/system usages in the low byte of modified bindings too.
+export function rmkAssignableCode(code) {
+  if (!supportedCode(code)) return false;
+  const usage = code & 255;
+  if (code > 0x1fff || usage < 0xa5 || usage > 0xc2) return true;
+  return (usage >= 0xa8 && usage <= 0xac) || [0xae, 0xbd, 0xbe].includes(usage);
 }
 export function validateBackup(value, data) {
   if (

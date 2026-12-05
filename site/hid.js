@@ -1,7 +1,8 @@
+import { readProfile, saveProfile } from "./rmk-profile.js?v=rmk1";
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
 import { t } from "./locale.js?v=20261202-stroke-delay";
 import {
-  UID,
+  UID, rmkAssignableCode,
   validateTiming,
   COLS,
   ROWS,
@@ -11,7 +12,7 @@ import {
   decodeKeymap,
   validateSettings,
   changes,
-} from "./model.js?v=20261203-dictionary-assignments";
+} from "./model.js?v=rmk1";
 import {
   decodeRule,
   encodeRule,
@@ -91,9 +92,23 @@ export class MejiroHID {
   }
   async identify() {
     const id = await this.request([0xfe, 0]);
+    const versionTag = String.fromCharCode(...id.subarray(0, 4));
+    if (["RMK1", "RMK2"].includes(versionTag) && UID.every((value, i) => id[i + 4] === value)) {
+      this.atomic = this.timingSupported = true;
+      this.hostModeSupported = versionTag === "RMK2";
+      if (this.hostModeSupported && id[12] > 1) fail("未対応のRMKプロファイルです。");
+      this.appleHost = this.hostModeSupported && id[13] === 1;
+      this.strokeDelayMax = id[14] <= 7 ? id[14] : 0;
+      this.strokeReleaseSymbols = this.strokeDelayMax ? id[15] & 15 : 0;
+      this.profile = this.hostModeSupported && id[12] ? "en" : "jp";
+      this.ruleCapacity = RULE_CAPACITY;
+      this.initial = await readProfile(this);
+      this.identified = true;
+      return this.initial.settings;
+    }
     const protocol = new DataView(id.buffer).getUint32(0, true);
     if (protocol !== 6 || UID.some((v, i) => id[4 + i] !== v))
-      fail("このサイト用のMejiro31 Vialファームウェアを書き込んでください。");
+      fail("設定スタジオ対応のMejiro31ファームウェア（VialまたはRMK）を書き込んでください。");
     const version = await this.request([1]);
     if (version[0] !== 1 || ![9, 12].includes(version[1] * 256 + version[2]))
       fail("対応していないVIAプロトコルです。");
@@ -482,6 +497,30 @@ export class MejiroHID {
       progress(Math.min(1, (offset + size) / bytes.length));
     }
     return decodeKeymap(bytes);
+  }
+  async readConfiguration(settings, progress) {
+    if (this.atomic) {
+      const profile = this.initial;
+      this.initial = null;
+      return profile ?? readProfile(this, progress);
+    }
+    return {
+      settings: { ...settings, ...await this.shortcuts() },
+      keymap: await this.readKeymap(progress),
+      rules: await this.readRules(progress),
+    };
+  }
+  async saveConfiguration(before, after, progress) {
+    if (this.atomic) {
+      await this.checkStrokeDelay(after.settings);
+      if (changes(before.keymap, after.keymap).some(({ code }) => !rmkAssignableCode(code)))
+        fail("RMKで出力できないキーが含まれています。割り当てを変更してください。");
+      const { repeat, hostMode, strokeReleaseSymbols } = before.settings;
+      const settings = { repeat, hostMode, strokeReleaseSymbols, ...after.settings };
+      return saveProfile(this, { ...after, settings }, progress);
+    }
+    const result = await this.save(before.keymap, after.keymap, after.settings, progress);
+    return { ...result, rules: await this.saveRules(before.rules, after.rules, progress) };
   }
   async unlockStatus() {
     return this.request([0xfe, 5]);
