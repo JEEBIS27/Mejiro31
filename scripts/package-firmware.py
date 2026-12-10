@@ -16,6 +16,7 @@ sources = json.loads((ROOT / 'firmware/sources.json').read_text())
 data = json.loads((ROOT / 'site/data.json').read_text())
 allowed = {f'mejiro31_{profile}.uf2' for profile in ['jp','en']}
 output = ROOT / 'site/firmware'
+builder.require_legacy_destination(output)
 output.mkdir(exist_ok=True)
 assets = []
 for directory in a.artifact_dirs:

@@ -1,9 +1,9 @@
-import { keyName } from "./key-names.js?v=20261127-steno-caps";
-import { supportedCode } from "./model.js?v=timing100-500";
+import { keyName } from "./key-names.js?v=20261210-studio-sync";
+import { rmkAssignableCode, supportedCode } from "./model.js?v=20261210-studio-sync";
 export function keyChoices(
   data,
   nameFor,
-  { hold = false, steno = false, englishOnly = false } = {},
+  { hold = false, steno = false, englishOnly = false, rmk = false, platform } = {},
 ) {
   const aliases = new Map();
   for (const { name, value } of data.keycodes) {
@@ -21,7 +21,7 @@ export function keyChoices(
   }
   return [...aliases]
     .filter(([code]) => {
-      if (!supportedCode(code)) return false;
+      if (!(rmk ? rmkAssignableCode : supportedCode)(code)) return false;
       if (englishOnly && [135, 136, 137, 138, 139, 144, 145, 0x7e03, 0x7e05].includes(code)) return false;
       const mod = code >= 0xe0 && code <= 0xe7;
       const layer = code >= 0x5220 && code <= 0x5225;
@@ -36,7 +36,7 @@ export function keyChoices(
       return !mod && !layer;
     })
     .map(([value, names]) => {
-      const human = keyName(value, names[0]);
+      const human = keyName(value, names[0], platform);
       const internal = data.keycodes.some((k) => k.value === value)
         ? nameFor(value)
         : names[0];

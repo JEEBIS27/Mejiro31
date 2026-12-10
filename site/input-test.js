@@ -1,22 +1,17 @@
-import { english, t } from "./locale.js?v=20261127-english-copy";
+import { detectPlatform } from "./platform.js?v=20261126-prism";
+import { english, t } from "./locale.js?v=20261210-studio-sync";
 // Tests host-visible keyboard events only; never requests raw matrix access.
-export function inputEventLabel(event) {
-  const names = { " ": "Space", Dead: "Dead key", Process: "IME" };
-  const key = names[event.key] || event.key;
-  const mods = ["Ctrl", "Alt", "Shift", "Meta"].filter(
-    (_, i) => [event.ctrlKey, event.altKey, event.shiftKey, event.metaKey][i],
-  );
-  return [
-    ...mods.filter(
-      (mod) =>
-        !(
-          { Control: "Ctrl", Alt: "Alt", Shift: "Shift", Meta: "Meta" }[
-            event.key
-          ] === mod
-        ),
-    ),
-    key,
-  ].join(" + ");
+export function inputEventLabel(event, platform) {
+  // These are native browser events: the firmware's Ctrl/GUI swap has already happened.
+  const meta = { mac: "⌘ Command", windows: "Win", linux: "Super" }[platform] ?? "Meta";
+  const names = { " ": "Space", Dead: "Dead key", Process: "IME", Meta: meta,
+    Alt: platform === "mac" ? "⌥ Option" : "Alt", Control: platform === "mac" ? "⌃ Control" : "Ctrl" };
+  const modifiers = [
+    ["Control", event.ctrlKey], ["Alt", event.altKey], ["Shift", event.shiftKey], ["Meta", event.metaKey],
+  ];
+  const labels = modifiers.filter(([key, pressed]) => pressed && key !== event.key)
+    .map(([key]) => names[key] ?? key);
+  return [...labels, names[event.key] ?? event.key].join(" + ");
 }
 export function intervalMs(previous, current) {
   return previous === null
@@ -25,6 +20,7 @@ export function intervalMs(previous, current) {
 }
 export function initInputTest(document, window) {
   const input = document.getElementById("test-input");
+  const platform = detectPlatform(window.navigator)?.legends;
   const held = new Map();
   let previous = null;
   const log = [];
@@ -114,7 +110,7 @@ export function initInputTest(document, window) {
     // OS repeat events do not start a new physical press or reset its timer.
     if (down && held.has(event.code || event.key)) return;
     stopDuration();
-    const label = inputEventLabel(event),
+    const label = inputEventLabel(event, platform),
       code = event.code || event.key;
     if (down) held.set(code, label);
     else held.delete(code);

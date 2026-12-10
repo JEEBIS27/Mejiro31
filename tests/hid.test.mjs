@@ -46,6 +46,7 @@ class Device extends EventTarget {
       b[1] = 0;
       b[2] = 9;
     } else if (b[0] === 0x11) b[1] = STORAGE_LAYERS;
+    else if (b[0] === 0xfa && b[1] === 1 && b[2] === 7) b[3] = 2;
     else if (b[0] === 0xfa) {
       if (b[1] === 2) {
         if (b[2] === 0) b.set([this.rules.length, this.ruleCapacity, 1, 32, 96, 8], 12);
@@ -317,6 +318,22 @@ test("extra combo Tap and Hold writes use extension storage and read back exactl
       (b) => b.slice(0, 6).join() === [5, 13, 1, 8, 0, 0xe2].join(),
     ),
   );
+  await client.close();
+});
+
+test("Studio’s shared configuration entry points preserve Vial reads and saves", async () => {
+  const device = new Device();
+  const client = new MejiroHID(device, data);
+  const before = await client.readConfiguration(await client.identify());
+  assert.deepEqual(before.keymap, data.defaults.jp);
+  assert.deepEqual(before.rules, []);
+  const edited = clone(before);
+  edited.keymap[0][1] = 0x29;
+  edited.rules = [{ kind: 0, key: "A-", value: "あ", row: "", context: 0, hidden: false }];
+  device.locked = false;
+  assert.deepEqual(await client.saveConfiguration(before, edited), edited);
+  assert.ok(device.sent.some(packet => packet[0] === 5));
+  assert.ok(device.sent.every(packet => packet[0] !== 0xfa || packet[1] !== 3));
   await client.close();
 });
 

@@ -1,7 +1,7 @@
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
-import { detectPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=timing-labels";
+import { detectPlatform, legendPlatform } from "./platform.js?v=20261126-prism";
+import { english, t } from "./locale.js?v=20261210-studio-sync";
 import { reverseLookup } from "./reverse.js?v=20261126-lexical";
 import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
@@ -15,15 +15,18 @@ import {
 } from "./dictionary.js?v=20261203-dictionary-assignments";
 import { createKeyIcon } from "./key-icons.js?v=20261127-layout-icon";
 import { downloadKeymapPNG } from "./keymap-image.js?v=20261127-layout-icon";
-import { keyDescription, keyName, macKeySymbol, stenoKeyLegend } from "./key-names.js?v=20261127-steno-caps";
-import { setIcon } from "./ui.js?v=timing-labels";
+import { keyDescription, keyName, macKeySymbol, stenoKeyLegend } from "./key-names.js?v=20261210-studio-sync";
+import { setIcon } from "./ui.js?v=20261210-studio-sync";
 import {
   keyChoices,
   searchChoices,
-} from "./key-choices.js?v=20261127-steno-caps";
+} from "./key-choices.js?v=20261210-studio-sync";
 import {
   clone,
   DEFAULT_TIMING,
+  DEFAULT_REPEAT,
+  RMK_LAYOUT_COUNT,
+  validateRepeat,
   validateTiming,
   makeBackup,
   validateBackup,
@@ -32,8 +35,9 @@ import {
   sitePreset,
   selectBundledFirmware,
   supportedCode,
-} from "./model.js?v=timing100-500";
-import { connectKeyboard } from "./hid.js?v=timing100-500";
+  rmkAssignableCode,
+} from "./model.js?v=20261210-studio-sync";
+import { connectKeyboard } from "./hid.js?v=20261210-studio-sync";
 import { ruleId, validRuleKey } from "./rules.js?v=20261203-dictionary-assignments";
 import {
   boardKeys,
@@ -52,8 +56,7 @@ const data = await fetch("./data.json?v=20261127-key-legends")
     throw error;
   });
 const presets = { jp: sitePreset(data, "jp"), en: sitePreset(data, "en") };
-const keyPlatform = detectPlatform(navigator)?.legends;
-const mac = keyPlatform === "mac";
+const detectedOS = detectPlatform(navigator);
 const initialProfile = english ? "en" : "jp";
 const state = {
   profile: initialProfile,
@@ -148,8 +151,17 @@ function codeName(code) {
     `0x${code.toString(16).padStart(4, "0").toUpperCase()}`
   );
 }
+function activePlatform() {
+  return state.client?.rmk
+    ? legendPlatform(state.settings.hostMode, state.client, detectedOS)
+    : detectedOS?.legends;
+}
+function displayKeyName(code, fallback = codeName(code)) {
+  return keyName(code, fallback, activePlatform());
+}
 function shortName(code) {
-  const appleSymbol = macKeySymbol(code);
+  const keyPlatform = activePlatform();
+  const appleSymbol = macKeySymbol(code, keyPlatform);
   if (appleSymbol) return appleSymbol;
   const compactLabels = {
     45: "-",
@@ -229,7 +241,7 @@ function shortName(code) {
     MJI_00: "00",
     MJI_000: "000",
   };
-  return specials[name] || keyName(code, name).label;
+  return specials[name] || displayKeyName(code, name).label;
 }
 function parseCode(text, hold = false) {
   text = text.trim().toUpperCase();
@@ -257,6 +269,8 @@ function parseCode(text, hold = false) {
       ? nameToCode.get(`KC_${text}`)
       : undefined) ??
     (/^0X[0-9A-F]{1,4}$/.test(text) ? Number(text) : NaN);
+  if (state.client?.rmk && supportedCode(code) && !rmkAssignableCode(code))
+    throw Error(t("RMKで出力できないメディアキーまたはシステムキーが含まれています。"));
   if (!supportedCode(code))
     throw Error(
       `「${text}」はMejiro31で対応していないキーです。候補から選んでください。`,
@@ -379,6 +393,10 @@ function isDirty() {
             (state.baseline.settings.timing || DEFAULT_TIMING)[key] !==
             (state.settings.timing || DEFAULT_TIMING)[key],
         ) ||
+        (state.baseline.settings.hostMode ?? "default") !== (state.settings.hostMode ?? "default") ||
+        Object.keys(DEFAULT_REPEAT).some(key =>
+          (state.baseline.settings.repeat ?? DEFAULT_REPEAT)[key] !== (state.settings.repeat ?? DEFAULT_REPEAT)[key],
+        ) ||
         (state.baseline.settings.outputMode ?? "romaji") !==
           (state.settings.outputMode ?? "romaji") ||
         (state.baseline.settings.outputGap ?? 0) !== (state.settings.outputGap ?? 0) ||
@@ -391,6 +409,7 @@ function isDirty() {
         (state.baseline.settings.modifierOrder ?? 0) !== (state.settings.modifierOrder ?? 0) ||
         JSON.stringify(state.baseline.rules) !== JSON.stringify(state.rules) ||
         (state.baseline.settings.strokeDelay ?? 0) !== (state.settings.strokeDelay ?? 0) ||
+        (state.baseline.settings.strokeReleaseSymbols ?? 0) !== (state.settings.strokeReleaseSymbols ?? 0) ||
         ["flags", "en", "jp", "firstUp"].some(
           (key) => state.baseline.settings[key] !== state.settings[key],
         )))
@@ -912,7 +931,8 @@ for (const field of modifierFields) {
   field.replaceChildren(...modifierNames.map((name, i) => new Option(name, i)));
 }
 function effectiveModifiers() {
-  return modifierOrder(state.settings.modifierOrder ?? 0, state.client?.appleHost ?? mac);
+  if (state.client?.rmk) return modifierOrder(0, activePlatform() === "mac");
+  return modifierOrder(state.settings.modifierOrder ?? 0, state.client?.appleHost ?? (detectedOS?.legends === "mac"));
 }
 function outputKey(code) {
   const order = effectiveModifiers();
@@ -927,7 +947,8 @@ function outputKey(code) {
 }
 function outputLegend(code) {
   const home = state.settings.shortcutHome ?? "auto";
-  const appleHome = home === "apple" || (home === "auto" && (state.client?.appleHost ?? mac));
+  const appleHome = state.client?.rmk ? activePlatform() === "mac" :
+    home === "apple" || (home === "auto" && (state.client?.appleHost ?? (detectedOS?.legends === "mac")));
   if (appleHome && (code === 74 || code === 77)) return code === 74 ? "⌘←" : "⌘→";
   return shortName(outputKey(code));
 }
@@ -964,8 +985,50 @@ modifierFields.forEach((field, i) => {
     touch();
   };
 });
+function renderRmkSettings() {
+  const rmk = !!state.client?.rmk;
+  const hostSupported = !!state.client?.hostModeSupported;
+  $("shortcut-settings").hidden = rmk;
+  $("rmk-settings").hidden = !hostSupported;
+  $("rmk-repeat").hidden = !rmk;
+  $("host-mode").value = state.settings.hostMode ?? "default";
+  $("host-mode").disabled = state.busy || !hostSupported;
+  $("host-detected").hidden = !detectedOS;
+  const { enabled, delay, interval } = state.settings.repeat ?? DEFAULT_REPEAT;
+  $("repeat-enabled").checked = enabled;
+  $("repeat-delay").value = delay;
+  $("repeat-interval").value = interval;
+  $("repeat-enabled").disabled = state.busy || !rmk;
+  $("repeat-delay").disabled = $("repeat-interval").disabled = state.busy || !rmk || !enabled;
+  showDependentSettings("repeat-options", rmk && enabled, "repeat-enabled");
+}
+$("host-mode").onchange = () => {
+  const selected = $("host-mode").value;
+  state.settings.hostMode = selected === "detected" ? detectedOS?.mode ?? "default" : selected;
+  touch();
+};
+for (const id of ["repeat-enabled", "repeat-delay", "repeat-interval"]) {
+  $(id).onchange = () => {
+    const repeat = {
+      enabled: $("repeat-enabled").checked,
+      delay: $("repeat-delay").valueAsNumber,
+      interval: $("repeat-interval").valueAsNumber,
+    };
+    try {
+      validateRepeat(repeat);
+      state.settings.repeat = repeat;
+      touch();
+    } catch (error) {
+      renderRmkSettings();
+      status(error.message, "error");
+    }
+  };
+}
 function render() {
+  const keyPlatform = activePlatform();
+  const mac = keyPlatform === "mac";
   renderShortcutSettings();
+  renderRmkSettings();
   if (state.layer === 5 && data.pairs.some((p) => p.logical === state.selected))
     state.selected = 1;
   const pair = data.pairs.find((p) => p.logical === state.selected);
@@ -1019,8 +1082,8 @@ function render() {
       button.style.width = `${((key.width - (combo ? 0 : 0.06)) / BOARD_WIDTH) * 100}%`;
       button.style.height = `${((key.height - (combo ? 0 : 0.06)) / BOARD_HEIGHT) * 100}%`;
 
-      const tapDescription = `${t("短く押す")}: ${keyDescription(code, codeName(code))}`;
-      const holdDescription = `${t("長押し")}: ${keyDescription(hold, codeName(hold))}`;
+      const tapDescription = `${t("短く押す")}: ${keyDescription(code, codeName(code), keyPlatform)}`;
+      const holdDescription = `${t("長押し")}: ${keyDescription(hold, codeName(hold), keyPlatform)}`;
       button.dataset.tip = `${tapDescription}\n${holdDescription}`;
       button.setAttribute("aria-label", `${combo ? t("同時押し") : t("キー")} · ${tapDescription} · ${holdDescription}`);
       button.setAttribute("aria-pressed", String(state.selected === pos));
@@ -1078,14 +1141,16 @@ function render() {
   const code = state.keymap[state.layer][selected];
   $("binding-title").textContent = shortName(code);
   $("tap-code").dataset.code = codeName(code);
-  $("tap-code").value = keyName(code, codeName(code)).label;
+  $("tap-code").value = displayKeyName(code).label;
   const holdCode = state.keymap[state.layer + 6][selected];
   $("hold-code").dataset.code = choiceName(holdCode);
-  $("hold-code").value = keyName(holdCode, codeName(holdCode)).label;
+  $("hold-code").value = displayKeyName(holdCode).label;
   $("edit-profile").value = state.profile;
   $("edit-profile").disabled = !!state.client || state.busy;
-  $("english-layout").value = state.settings.en;
-  $("japanese-layout").value = state.settings.jp;
+  for (const [id, value] of [["english-layout", state.settings.en], ["japanese-layout", state.settings.jp]]) {
+    for (const option of $(id).options) option.disabled = !!state.client?.rmk && Number(option.value) >= RMK_LAYOUT_COUNT;
+    $(id).value = value;
+  }
   $("host-layout").value = state.settings.flags & 1 ? "jis" : "us";
   $("alt-enabled").checked = !!(state.settings.flags & 2);
   $("mejiro-enabled").checked = !!(state.settings.flags & 4);
@@ -1104,6 +1169,15 @@ function render() {
   delayToggle.disabled = state.busy || delayUnavailable;
   delayDepth.disabled = state.busy || delayUnavailable || !delayEnabled;
   $("stroke-delay-support").hidden = !delayUnavailable;
+  const releaseSymbols = $("stroke-release-symbols");
+  const supportedSymbols = state.client ? state.client.strokeReleaseSymbols ?? 0 : 15;
+  releaseSymbols.hidden = !supportedSymbols;
+  releaseSymbols.disabled = state.busy || !delayEnabled;
+  for (const input of releaseSymbols.querySelectorAll("input")) {
+    const bit = Number(input.value);
+    input.checked = !!((state.settings.strokeReleaseSymbols ?? 0) & bit);
+    input.disabled = !(supportedSymbols & bit);
+  }
   $("first-up").checked = state.settings.firstUp;
   const oldOutputFirmware = !!state.client && !state.client.outputSupported;
   $("output-mode").value = state.settings.outputMode ?? "romaji";
@@ -1265,8 +1339,14 @@ function stopCapture() {
   $("key-capture").setAttribute("aria-pressed", "false");
 }
 function showCaptured(code) {
+  if (state.client?.rmk && !rmkAssignableCode(code)) {
+    capturedCode = null;
+    $("key-capture-status").textContent = t("RMKで出力できないメディアキーまたはシステムキーが含まれています。");
+    $("key-capture-use").disabled = true;
+    return;
+  }
   capturedCode = code;
-  $("key-capture-status").textContent = keyName(code, codeName(code)).label;
+  $("key-capture-status").textContent = displayKeyName(code).label;
   $("key-capture-use").disabled = false;
 }
 $("key-capture").onclick = () => {
@@ -1295,7 +1375,7 @@ $("key-capture").onkeydown = (event) => {
     const code = captureKey(event, {
       hold: pickerTarget === "hold-code",
       modifierCodes: [...capturedModifiers],
-      mac,
+      mac: state.client?.rmk ? activePlatform() === "mac" : detectedOS?.legends === "mac",
     });
     if (isModifierEvent(event)) pendingModifier = code;
     else {
@@ -1329,7 +1409,7 @@ $("key-capture").onkeyup = (event) => {
 $("key-capture-use").onclick = () => {
   if (capturedCode === null || !pickerTarget) return;
   $(pickerTarget).dataset.code = `0x${capturedCode.toString(16).toUpperCase()}`;
-  $(pickerTarget).value = keyName(capturedCode, codeName(capturedCode)).label;
+  $(pickerTarget).value = displayKeyName(capturedCode).label;
   stopCapture();
   $("key-picker").close();
   $(pickerTarget).focus();
@@ -1383,6 +1463,8 @@ function openPicker(id) {
   pickerChoices = keyChoices(data, choiceName, {
     hold,
     englishOnly: english,
+    rmk: !!state.client?.rmk,
+    platform: activePlatform(),
     steno:
       state.layer === 5 &&
       !data.pairs.some((p) => p.logical === state.selected),
@@ -1497,6 +1579,12 @@ $("export").onclick = () =>
     makeBackup(state.profile, state.settings, state.keymap, state.rules),
   );
 $("import").onclick = () => $("import-file").click();
+$("stroke-release-symbols").onchange = ({ target }) => {
+  const bits = state.settings.strokeReleaseSymbols ?? 0;
+  const bit = Number(target.value);
+  state.settings.strokeReleaseSymbols = target.checked ? bits | bit : bits & ~bit;
+  touch();
+};
 $("stroke-delay-enabled").onchange = $("stroke-delay").onchange = () => {
   state.settings.strokeDelay = $("stroke-delay-enabled").checked ? Number($("stroke-delay").value) : 0;
   touch();
@@ -1517,6 +1605,9 @@ $("import-file").onchange = async () => {
       throw Error(
         "接続中のファームウェアと基本プロファイルが違います。対応する言語のファームウェアを使用してください。",
       );
+    if (state.client?.rmk && parsed.profile !== state.client.profile)
+      throw Error(t("接続中のRMK本体と設定ファイルのプロファイルが異なります。"));
+    state.client?.validateConfigurationSettings(parsed.settings);
     if (state.client && !state.client.outputSupported &&
         (parsed.settings.outputMode === "jis-kana" || parsed.settings.outputGap))
       throw Error("出力方式や送信間隔を変更するには対応ファームウェアが必要です。");
@@ -1535,6 +1626,8 @@ $("import-file").onchange = async () => {
     state.settings = parsed.settings;
     if (state.settings.strokeDelay === undefined && state.client?.strokeDelayMax)
       state.settings.strokeDelay = state.baseline?.settings.strokeDelay ?? 0;
+    if (state.client?.strokeReleaseSymbols)
+      state.settings.strokeReleaseSymbols ??= state.baseline?.settings.strokeReleaseSymbols;
     if (state.client?.outputSupported) {
       state.settings.outputMode ??= state.baseline?.settings.outputMode;
       state.settings.outputGap ??= state.baseline?.settings.outputGap;
@@ -1585,9 +1678,7 @@ $("connect").onclick = async () => {
     client = result.client;
     if (english && client.profile !== "en")
       throw Error("This keyboard is running an incompatible firmware profile.");
-    const { keymap, rules, settings } = await client.readConfiguration(
-      result.settings, (p) => ($("progress").value = p),
-    );
+    const { keymap, rules, settings } = await client.readConfiguration(result.settings, (p) => ($("progress").value = p));
     state.unlocked = !!(await client.unlockStatus())[0];
     state.client = client;
     state.profile = client.profile;
@@ -1625,9 +1716,11 @@ async function saveChanges() {
   state.saving = true;
   busy(true);
   try {
-    const result = await client.saveConfiguration(state.baseline, {
-      keymap: state.keymap, rules: state.rules, settings: state.settings,
-    }, (p) => ($("progress").value = p));
+    const result = await client.saveConfiguration(
+      state.baseline,
+      { keymap: state.keymap, settings: state.settings, rules: state.rules },
+      (p) => ($("progress").value = p),
+    );
     if (state.client !== client || client.disconnected) throw Error(t("デバイスが切断されました"));
     state.baseline = clone(result);
     state.modified = false;
@@ -1744,11 +1837,9 @@ window.addEventListener("beforeunload", (e) => {
 });
 function selectedFirmware() {
   const profile = english ? "en" : $("download-profile").value;
-  const layout = "qwerty";
-  return (
-    selectRelease(state.releases, profile, layout) ||
-    selectBundledFirmware(state.firmwareManifest, profile, layout)
-  );
+  const bundle = state.firmwareManifest;
+  if (bundle?.format === "mejiro31-firmware-v2") return selectBundledFirmware(bundle, profile);
+  return selectRelease(state.releases, profile) || selectBundledFirmware(bundle, profile);
 }
 function updateDownload() {
   try {

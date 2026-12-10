@@ -28,6 +28,16 @@ class SyncTests(unittest.TestCase):
                 'profile': profile, 'layout': 'qwerty', 'keymap': 'vial',
                 'sources': {'engine': 'a' * 40, 'vial': 'b' * 40, 'keyboard_head': 'c' * 40}}))
 
+    def test_update_bundle_is_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = root / 'manifest.json'
+            original = '{"format":"mejiro31-firmware-v2"}'
+            manifest.write_text(original)
+            with self.assertRaisesRegex(ValueError, "dedicated firmware repository"):
+                syncer.sync(root / 'old-build', root)
+            self.assertEqual(manifest.read_text(), original)
+
     def test_pair_and_provenance_imported_and_graphite_removed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); source = root / 'source'; source.mkdir()

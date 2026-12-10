@@ -1,5 +1,5 @@
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
-import { english } from "./locale.js?v=20261127-english-copy";
+import { english } from "./locale.js?v=20261210-studio-sync";
 
 const normalize = (text) => text.normalize("NFKC").toLocaleLowerCase().trim();
 

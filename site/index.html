@@ -9,10 +9,10 @@
       content="Mejiro31のキーマップ・入力設定・ファームウェア。"
     />
     <title>Mejiro31</title>
-    <link rel="stylesheet" href="./style.css?v=20261203-dictionary-assignments" />
-    <link rel="stylesheet" href="./prism.css?v=20261202-dependent-settings" />
-    <script type="module" src="./ui.js?v=20261127-english-copy"></script>
-    <script type="module" src="./app.js?v=timing-labels"></script>
+    <link rel="stylesheet" href="./style.css?v=20261210-studio-sync" />
+    <link rel="stylesheet" href="./prism.css?v=20261210-studio-sync" />
+    <script type="module" src="./ui.js?v=20261210-studio-sync"></script>
+    <script type="module" src="./app.js?v=20261210-studio-sync"></script>
   </head>
   <body>
     <aside class="sidebar" aria-label="Mejiro31">
@@ -103,6 +103,16 @@
           aria-pressed="false"
         ></button>
       </div>
+      <dialog id="sidebar-drawer" aria-label="機能">
+        <div class="sidebar-drawer-heading">
+          <button id="sidebar-close" type="button" class="button icon-button" data-icon="close"
+            aria-label="サイドバーを閉じる"></button>
+          <a class="brand" href="#remap">
+            <img src="./assets/mejiro-logo.jpg" alt="" width="34" height="34" />
+            <strong>Mejiro31</strong>
+          </a>
+        </div>
+      </dialog>
     </aside>
     <div class="workspace">
       <main id="main-content">
@@ -340,6 +350,17 @@
             </div>
             <p class="fine" id="shortcut-support">本体に保存するには対応ファームウェアが必要です。</p>
           </div>
+          <div class="settings-card" id="rmk-settings" hidden>
+            <h2>RMKの入力設定</h2>
+            <label>ショートカットのOS設定
+              <select id="host-mode">
+                <option value="default">本体の既定値</option>
+                <option id="host-detected" value="detected" hidden>この端末に合わせる</option>
+                <option value="standard">Windows・Linuxなど</option>
+                <option value="mac">macOS</option>
+              </select>
+            </label>
+          </div>
           <div class="settings-card rule-card">
             <h2>入力の判定時間</h2>
             <div class="settings-fields">
@@ -474,6 +495,32 @@
                                   </select>
                                   <small id="stroke-delay-count-help" class="fine">指定した打鍵数を超えると、最も古い打鍵を入力に反映します。</small>
                                 </label>
+                                <fieldset id="stroke-release-symbols" class="stroke-release-symbols">
+                                  <legend>保留を解除する記号</legend>
+                                  <label class="checkbox-label"><input type="checkbox" name="stroke-release-symbol" value="1" aria-label="読点（、）" />、</label>
+                                  <label class="checkbox-label"><input type="checkbox" name="stroke-release-symbol" value="2" aria-label="句点（。）" />。</label>
+                                  <label class="checkbox-label"><input type="checkbox" name="stroke-release-symbol" value="4" aria-label="感嘆符（！）" />！</label>
+                                  <label class="checkbox-label"><input type="checkbox" name="stroke-release-symbol" value="8" aria-label="疑問符（？）" />？</label>
+                                </fieldset>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="setting-with-help" id="rmk-repeat" hidden>
+                          <label class="checkbox-label">
+                            <input id="repeat-enabled" type="checkbox" role="switch" aria-controls="repeat-options" aria-describedby="repeat-help" />
+                            ダブルタップでリピート
+                          </label>
+                          <p id="repeat-help" class="fine">同じストロークを続けて入力し、2回目を押したままにすると繰り返します。</p>
+                          <div id="repeat-options" class="dependent-settings" inert>
+                            <div class="dependent-settings-clip">
+                              <div class="dependent-settings-content settings-fields">
+                                <label>リピート開始まで（ms）
+                                  <input id="repeat-delay" type="number" min="1" max="5000" value="200" />
+                                </label>
+                                <label>リピート間隔（ms）
+                                  <input id="repeat-interval" type="number" min="1" max="1000" value="30" />
+                                </label>
                               </div>
                             </div>
                           </div>
@@ -502,7 +549,7 @@
                               </div>
                             </div>
                           </div>
-                          <div class="settings-fields">
+                          <div class="settings-fields mejiro-output-fields">
                             <label for="output-mode">出力方式
                               <select id="output-mode" aria-controls="sokuon-options output-kana-options" aria-describedby="output-kana-help output-support">
                                 <option value="romaji">ローマ字</option>
@@ -686,7 +733,7 @@
           <div class="settings-card firmware-preview">
             <h2>RMKファームウェア（試験版）</h2>
             <p>実機検証向けです。書き込む前に、現在のキーマップと辞書を設定スタジオからJSONに書き出してください。</p>
-            <p>この設定スタジオは、Mejiro31のVial版とRMK試験版に対応しています。</p>
+            <p>対応するRMKファームウェアは、このスタジオに接続して設定できます。</p>
             <div class="download-actions">
               <a class="button" data-japanese-download href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases/download/v0.0.1/mejiro31-rmk.uf2">試験版 v0.0.1 JPのUF2</a>
               <a class="button" href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases/download/v0.0.1/mejiro31-rmk-en.uf2">試験版 v0.0.1 ENのUF2</a>
@@ -703,6 +750,23 @@
               <option value="ja" lang="ja">日本語</option>
               <option value="en" lang="en">English</option>
             </select>
+          </div>
+          <div class="settings-card switch-list">
+            <h2>表示</h2>
+            <div>
+              <label class="checkbox-label">
+                <input id="hide-sidebar" type="checkbox" role="switch" aria-describedby="hide-sidebar-help" />
+                サイドバーを隠す
+              </label>
+              <p id="hide-sidebar-help" class="fine">画面の幅にかかわらず、メニューボタンからサイドバーを開きます。</p>
+            </div>
+            <label class="site-theme">サイトの配色
+              <select id="theme-choice">
+                <option value="system">自動配色</option>
+                <option value="light">ライト</option>
+                <option value="dark">ダーク</option>
+              </select>
+            </label>
           </div>
           <div class="settings-card switch-list">
             <h2>保存</h2>

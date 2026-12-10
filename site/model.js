@@ -1,5 +1,5 @@
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
-import { t } from "./locale.js?v=20261127-english-copy";
+import { t } from "./locale.js?v=20261210-studio-sync";
 import { validateRules } from "./rules.js?v=20261203-dictionary-assignments";
 export const ROWS = 4,
   COLS = 12,
@@ -13,6 +13,16 @@ export const DEFAULT_TIMING = Object.freeze({
   continuation: 50,
   hold: 500,
 });
+export const DEFAULT_REPEAT = Object.freeze({ enabled: false, delay: 200, interval: 30 });
+export const HOST_MODES = ["default", "standard", "mac"];
+export const RMK_LAYOUT_COUNT = 18;
+
+export function validateRepeat(repeat) {
+  if (!repeat || typeof repeat.enabled !== "boolean" ||
+      !Number.isInteger(repeat.delay) || repeat.delay < 1 || repeat.delay > 5000 ||
+      !Number.isInteger(repeat.interval) || repeat.interval < 1 || repeat.interval > 1000)
+    throw Error(t("リピートの開始時間は1〜5000ms、間隔は1〜1000msで指定してください。"));
+}
 export function validateTiming(timing) {
   if (
     !timing ||
@@ -32,24 +42,15 @@ export function validateTiming(timing) {
   return timing;
 }
 export const OUTPUT_GAPS = Object.freeze([0, 2, 5, 10]);
-export const DEFAULT_REPEAT = Object.freeze({ enabled: false, delay: 200, interval: 30 });
-export const HOST_MODES = ["default", "standard", "mac"];
-export function validateRepeat(repeat) {
-  if (!repeat || typeof repeat.enabled !== "boolean" ||
-      !Number.isInteger(repeat.delay) || repeat.delay < 1 || repeat.delay > 5000 ||
-      !Number.isInteger(repeat.interval) || repeat.interval < 1 || repeat.interval > 1000)
-    throw Error("リピートの開始時間は1〜5000ms、間隔は1〜1000msで指定してください。");
-}
 export function validateSettings(settings, data) {
-  if (settings?.repeat !== undefined) validateRepeat(settings.repeat);
-  if (settings?.hostMode !== undefined && !HOST_MODES.includes(settings.hostMode))
-    throw Error("ショートカットのOS設定が不正です。");
   if (settings?.strokeReleaseSymbols !== undefined &&
       (!Number.isInteger(settings.strokeReleaseSymbols) || settings.strokeReleaseSymbols < 0 || settings.strokeReleaseSymbols > 15))
     throw Error("記号での保留解除設定が不正です。");
   if (settings?.timing !== undefined) validateTiming(settings.timing);
+  if (settings?.repeat !== undefined) validateRepeat(settings.repeat);
   if (
     !settings ||
+    (settings.hostMode !== undefined && !HOST_MODES.includes(settings.hostMode)) ||
     (settings.shortcutHome !== undefined && !shortcutHomeModes.includes(settings.shortcutHome)) ||
     (settings.modifierOrder !== undefined &&
       (!Number.isInteger(settings.modifierOrder) || settings.modifierOrder < 0 || settings.modifierOrder > 24)) ||
@@ -197,12 +198,11 @@ export function selectRelease(releases, profile, layout = "qwerty") {
 }
 
 export function selectBundledFirmware(manifest, profile, layout = "qwerty") {
-  if (
-    !manifest ||
-    manifest.format !== "mejiro31-firmware-v1" ||
-    !Array.isArray(manifest.assets)
-  )
+  const rmk = manifest?.format === "mejiro31-firmware-v2";
+  if ((!rmk && manifest?.format !== "mejiro31-firmware-v1") || !Array.isArray(manifest.assets))
     return null;
+  if (rmk && (manifest.repository !== "Mejiro31-Firmware" || !/^[a-f0-9]{40}$/.test(manifest.revision)))
+    throw Error(t("同梱ファームウェアの情報が不正です。"));
   if (!["jp", "en"].includes(profile) || layout !== "qwerty") return null;
   const filename = `mejiro31_${profile}.uf2`;
   const asset = manifest.assets.find((a) => a.filename === filename);
@@ -217,7 +217,7 @@ export function selectBundledFirmware(manifest, profile, layout = "qwerty") {
   return {
     ...asset,
     url: `./firmware/${filename}`,
-    tag: manifest.preview ? "試作ファームウェア" : "サイト同梱版",
+    tag: rmk || manifest.preview ? "試作ファームウェア" : "サイト同梱版",
     bundled: true,
   };
 }

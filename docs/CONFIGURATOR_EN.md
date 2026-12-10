@@ -21,11 +21,13 @@ You can edit offline and export a JSON backup. Import backups from the same firm
 
 ## Input testing
 
-The Input test page shows key events received by the browser.
+The Input test page shows key events received by the browser and uses OS-specific modifier names.
+
+Choose automatic, light, or dark appearance under **Site settings → Appearance**.
 
 ## RMK firmware preview
 
-Download the preview UF2 from **RMK firmware preview** for hardware testing. Export a JSON backup before flashing. Use the RMK-compatible preview Configurator to change its settings.
+Download the preview UF2 from **RMK firmware preview** for hardware testing. Export a JSON backup before flashing. Connect supported RMK preview firmware to this Configurator to edit its settings. Keyboard settings includes the shortcut OS and can choose a mode based on your browser’s operating system.
 
 ## Connection problems
 

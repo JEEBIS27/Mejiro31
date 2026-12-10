@@ -1,6 +1,6 @@
-import { english, languageSetting, localizePage, setSiteLanguage, t } from "./locale.js?v=timing-labels";
+import { english, languageSetting, localizePage, setSiteLanguage, t } from "./locale.js?v=20261210-studio-sync";
 import { initPageSearch } from "./page-search.js?v=20261127-english-copy";
-import { initInputTest } from "./input-test.js?v=20261127-english-copy";
+import { initInputTest } from "./input-test.js?v=20261210-studio-sync";
 // View navigation and accessible icon controls, independent of device state.
 const paths = {
   spinner: '<path d="M12 3a9 9 0 1 1-9 9"/>',
@@ -71,18 +71,84 @@ const titles = {
 const search = initPageSearch();
 const sidebar = document.querySelector(".sidebar");
 const toggle = document.getElementById("sidebar-toggle");
-toggle.addEventListener("click", () => {
-  const open = toggle.getAttribute("aria-expanded") !== "true";
-  toggle.setAttribute("aria-expanded", String(open));
-  sidebar.classList.toggle("collapsed", !open);
-  document.getElementById("page-navigation").inert = !open;
-  setIcon(toggle, "sidebar", open ? "サイドバーをたたむ" : "サイドバーを開く");
-});
-
+const drawer = document.getElementById("sidebar-drawer");
+const drawerClose = document.getElementById("sidebar-close");
+const hideSidebar = document.getElementById("hide-sidebar");
 const rail = document.getElementById("page-navigation");
+const connection = sidebar.querySelector(".connection");
+const narrowLayout = matchMedia("(max-width: 820px)");
+const sidebarPreference = "mejiro31-hide-sidebar";
+let overlaySidebar;
+let inlineExpanded = true;
+
+try {
+  hideSidebar.checked = localStorage.getItem(sidebarPreference) === "true";
+} catch {}
+
+function updateSidebarToggle() {
+  const expanded = overlaySidebar ? drawer.open : inlineExpanded;
+  toggle.setAttribute("aria-expanded", String(expanded));
+  setIcon(toggle, "sidebar", overlaySidebar ? "メニューを開く" :
+    expanded ? "サイドバーをたたむ" : "サイドバーを開く");
+}
+
+function updateSidebarLayout() {
+  const overlay = narrowLayout.matches || hideSidebar.checked;
+  if (overlay === overlaySidebar) return;
+
+  const railHadFocus = rail.contains(document.activeElement);
+  overlaySidebar = overlay;
+  document.documentElement.toggleAttribute("data-sidebar-overlay", overlay);
+  if (overlay) {
+    drawer.append(rail);
+  } else {
+    drawer.close();
+    sidebar.insertBefore(rail, connection);
+  }
+  sidebar.classList.toggle("collapsed", !overlay && !inlineExpanded);
+  toggle.setAttribute("aria-controls", overlay ? drawer.id : rail.id);
+  if (overlay) toggle.setAttribute("aria-haspopup", "dialog");
+  else toggle.removeAttribute("aria-haspopup");
+  updateSidebarToggle();
+  if (railHadFocus) toggle.focus({ preventScroll: true });
+}
+
+toggle.addEventListener("click", () => {
+  if (overlaySidebar) {
+    drawer.showModal();
+    drawerClose.focus({ preventScroll: true });
+  } else {
+    inlineExpanded = !inlineExpanded;
+    sidebar.classList.toggle("collapsed", !inlineExpanded);
+  }
+  updateSidebarToggle();
+});
+drawerClose.addEventListener("click", () => drawer.close());
+drawer.addEventListener("click", event => {
+  if (event.target === drawer && event.clientX > drawer.getBoundingClientRect().right) {
+    drawer.close();
+  } else if (event.target.closest('a[href^="#"]') && !event.defaultPrevented &&
+      !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    drawer.close();
+  }
+});
+drawer.addEventListener("close", () => {
+  if (overlaySidebar && !drawer.open) {
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus({ preventScroll: true });
+  }
+});
+hideSidebar.addEventListener("change", () => {
+  try {
+    localStorage.setItem(sidebarPreference, String(hideSidebar.checked));
+  } catch {}
+  updateSidebarLayout();
+});
+narrowLayout.addEventListener("change", updateSidebarLayout);
+updateSidebarLayout();
+
 const highlight = rail.querySelector(".rail-highlight");
 const railLinks = [...rail.querySelectorAll("a")];
-const narrowRail = matchMedia("(max-width: 820px)");
 for (const link of railLinks) {
   const ink = document.createElement("span");
   ink.className = "rail-active-ink";
@@ -93,10 +159,9 @@ for (const link of railLinks) {
 function positionHighlight() {
   const active = rail.querySelector('[aria-current="page"]');
   if (!active?.offsetWidth) return;
-  const positionOf = link => narrowRail.matches ? link.offsetLeft : link.offsetTop;
-  const position = positionOf(active);
+  const position = active.offsetTop;
   for (const link of railLinks) {
-    link.style.setProperty("--row-position", positionOf(link) + "px");
+    link.style.setProperty("--row-position", link.offsetTop + "px");
   }
   rail.style.setProperty("--link-width", active.offsetWidth + "px");
   rail.style.setProperty("--link-height", active.offsetHeight + "px");
@@ -107,7 +172,6 @@ function positionHighlight() {
 const railObserver = new ResizeObserver(positionHighlight);
 railObserver.observe(rail);
 for (const link of railLinks) railObserver.observe(link);
-narrowRail.addEventListener("change", positionHighlight);
 
 function showView() {
   const requested = location.hash.slice(1);
@@ -145,7 +209,7 @@ function hideTip() {
 }
 function showTip(element) {
   hideTip();
-  if (!element) return;
+  if (!element || drawer.contains(element)) return;
   owner = element;
   tooltip.textContent = element.dataset.tip;
   tooltip.hidden = false;
@@ -185,14 +249,15 @@ document.addEventListener("click", hideTip);
 window.addEventListener("resize", hideTip);
 document.addEventListener("scroll", hideTip, true);
 
-let theme;
+const themeChoice = document.getElementById("theme-choice");
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 try {
-  theme = localStorage.getItem("mejiro31-theme");
+  const saved = localStorage.getItem("mejiro31-theme");
+  if (saved === "light" || saved === "dark") themeChoice.value = saved;
 } catch {}
-const systemTheme = window.matchMedia?.("(prefers-color-scheme: dark)");
-function applyTheme(value) {
-  document.documentElement.dataset.theme = value;
-  const dark = value === "dark";
+function applyTheme() {
+  const dark = themeChoice.value === "system" ? systemTheme.matches : themeChoice.value === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
   setIcon(
     document.getElementById("theme-toggle"),
     dark ? "sun" : "moon",
@@ -205,16 +270,18 @@ function applyTheme(value) {
     ? "#191c20"
     : "#ffffff";
 }
-applyTheme(theme || (systemTheme?.matches ? "dark" : "light"));
-document.getElementById("theme-toggle").onclick = () => {
-  theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  applyTheme(theme);
+function saveTheme() {
   try {
-    localStorage.setItem("mejiro31-theme", theme);
+    localStorage.setItem("mejiro31-theme", themeChoice.value);
   } catch {}
+  applyTheme();
+}
+applyTheme();
+themeChoice.addEventListener("change", saveTheme);
+document.getElementById("theme-toggle").onclick = () => {
+  themeChoice.value = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  saveTheme();
 };
-systemTheme?.addEventListener("change", (e) => {
-  if (!theme) applyTheme(e.matches ? "dark" : "light");
-});
+systemTheme.addEventListener("change", applyTheme);
 
 initInputTest(document, window);

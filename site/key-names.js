@@ -1,5 +1,5 @@
 import { detectPlatform } from "./platform.js?v=20261126-prism";
-import { t } from "./locale.js?v=20261127-english-copy";
+import { t } from "./locale.js?v=20261210-studio-sync";
 // User-facing names are separate from the firmware codes saved to the device.
 const symbols = {
   45: ["-", "Minus", "マイナス"],
@@ -102,8 +102,7 @@ export const layerNames = [
   "Function",
   "Steno",
 ];
-const platform = detectPlatform(globalThis.navigator)?.legends;
-const mac = platform === "mac";
+const browserPlatform = detectPlatform(globalThis.navigator)?.legends;
 // Standard characters used in Apple keyboard menus and shortcut documentation.
 const appleKeys = {
   40: ["⏎", "Return"],
@@ -131,8 +130,8 @@ const appleKeys = {
   231: ["⌘", "Right Command"],
 };
 
-export function macKeySymbol(code) {
-  if (!mac) return undefined;
+export function macKeySymbol(code, platform = browserPlatform) {
+  if (platform !== "mac") return undefined;
   if (code > 0xff && code <= 0x1fff && (code & 255) === 0) {
     const bits = (code >> 8) & 15;
     return [0, 2, 1, 3]
@@ -153,8 +152,8 @@ export function stenoKeyLegend(name) {
   return { FN: "Fn", PWR: "⏻", RES1: "—", RES2: "—", RE1: "—", RE2: "—" }[usage];
 }
 
-export function keyName(code, fallback) {
-  if (mac && appleKeys[code]) {
+export function keyName(code, fallback, platform = browserPlatform) {
+  if (platform === "mac" && appleKeys[code]) {
     const [symbol, name] = appleKeys[code];
     return { label: `${symbol} ${name}`, search: names[code]?.[1] ?? name };
   }
@@ -196,7 +195,7 @@ export function keyName(code, fallback) {
     const right = !!(code & 0x1000);
     const parts = [0, 1, 2, 3]
       .filter((bit) => bits & (1 << bit))
-      .map((bit) => keyName(0xe0 + (right ? 4 : 0) + bit, ""));
+      .map((bit) => keyName(0xe0 + (right ? 4 : 0) + bit, "", platform));
     return {
       label: parts.map((p) => p.label).join(" + "),
       search: parts.map((p) => p.search).join(" "),
@@ -209,8 +208,8 @@ export function keyName(code, fallback) {
       const [char, name, search] = shifted[base];
       return { label: `${char} (${name})`, search: `${search} Shift シフト` };
     }
-    const plain = keyName(base, fallback.replace(/^\w+\((.*)\)$/, "$1"));
-    const modifier = keyName(code & 0x1f00, "");
+    const plain = keyName(base, fallback.replace(/^\w+\((.*)\)$/, "$1"), platform);
+    const modifier = keyName(code & 0x1f00, "", platform);
     return {
       label: `${modifier.label} + ${plain.label}`,
       search: `${plain.search} ${modifier.search}`,
@@ -262,9 +261,9 @@ const actionDescriptions = {
   0x7c00: "キーボードを再起動し、ファームウェアの書き込みモードに入ります。",
 };
 
-export function keyDescription(code, fallback) {
+export function keyDescription(code, fallback, platform) {
   const description = actionDescriptions[code];
-  const label = keyName(code, fallback).label;
+  const label = keyName(code, fallback, platform).label;
   if (description) return `${label} — ${t(description)}`;
   if (code >= 0x5220 && code <= 0x5225) {
     return `${label} — ${t("押している間だけこのレイヤーを使います。")}`;
