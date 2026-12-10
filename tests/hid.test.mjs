@@ -132,6 +132,11 @@ class Device extends EventTarget {
           }
           b[26] = 7;
           b[27] = this.strokeDelay;
+          if (this.conversionKeys !== undefined) {
+            if (b[2] === 9 && b[30] === 0x43 && !b[3]) this.conversionKeys = !!b[31];
+            b[30] = 0x43;
+            b[31] = Number(this.conversionKeys);
+          }
         }
       }
       if (b[1] === 1 && b[2] === 2) {
@@ -591,16 +596,22 @@ test("shortcut settings probe and write keep navigation and modifiers independen
 test("stroke delay is written and read back, and legacy boards reject changes", async () => {
   const d = new Device();
   d.strokeDelay = 2;
+  d.conversionKeys = false;
   const client = new MejiroHID(d, data);
   const initial = await client.identify();
   assert.equal(initial.strokeDelay, 2);
+  assert.equal(initial.conversionKeys, false);
   d.locked = false;
-  await client.save(d.keymap, d.keymap, {...initial, strokeDelay: 3});
+  await client.save(d.keymap, d.keymap, {...initial, strokeDelay: 3, conversionKeys: true});
   assert.equal(d.strokeDelay, 3);
+  assert.equal((await client.settings()).conversionKeys, true);
+  await client.save(d.keymap, d.keymap, initial);
+  assert.equal(d.conversionKeys, false);
   const old = new Device();
   const legacy = new MejiroHID(old, data);
   const oldSettings = await legacy.identify();
   old.locked = false;
+  assert.throws(() => legacy.validateConfigurationSettings({...oldSettings, conversionKeys: true}), /対応ファームウェア/);
   await assert.rejects(legacy.save(old.keymap, old.keymap, {...oldSettings, strokeDelay: 2}), /対応ファームウェア/);
   assert.ok(!old.sent.some(bytes => bytes[0] === 0xfa && bytes[1] === 1 && bytes[2] === 1));
 });

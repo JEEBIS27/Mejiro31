@@ -1,7 +1,7 @@
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
 import { detectPlatform, legendPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=20261210-firmware-settings";
+import { english, t } from "./locale.js?v=20261211-conversion-keys";
 import { reverseLookup } from "./reverse.js?v=20261126-lexical";
 import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
@@ -16,7 +16,7 @@ import {
 import { createKeyIcon } from "./key-icons.js?v=20261127-layout-icon";
 import { downloadKeymapPNG } from "./keymap-image.js?v=20261127-layout-icon";
 import { keyDescription, keyName, macKeySymbol, stenoKeyLegend } from "./key-names.js?v=20261210-studio-sync";
-import { setIcon } from "./ui.js?v=20261210-firmware-settings";
+import { setIcon } from "./ui.js?v=20261211-conversion-keys";
 import {
   keyChoices,
   searchChoices,
@@ -36,8 +36,8 @@ import {
   selectBundledFirmware,
   supportedCode,
   rmkAssignableCode,
-} from "./model.js?v=20261210-studio-sync";
-import { connectKeyboard } from "./hid.js?v=20261210-firmware-settings";
+} from "./model.js?v=20261211-conversion-keys";
+import { connectKeyboard } from "./hid.js?v=20261211-conversion-keys";
 import { ruleId, validRuleKey } from "./rules.js?v=20261203-dictionary-assignments";
 import {
   boardKeys,
@@ -68,6 +68,7 @@ const state = {
     strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
+    conversionKeys: false,
     outputMode: "romaji",
     outputGap: 0,
     timing: { ...DEFAULT_TIMING },
@@ -400,6 +401,7 @@ function isDirty() {
         (state.baseline.settings.outputMode ?? "romaji") !==
           (state.settings.outputMode ?? "romaji") ||
         (state.baseline.settings.outputGap ?? 0) !== (state.settings.outputGap ?? 0) ||
+        !!state.baseline.settings.conversionKeys !== !!state.settings.conversionKeys ||
         (state.baseline.settings.autoImeSwitch ?? true) !==
           (state.settings.autoImeSwitch ?? true) ||
         (state.baseline.settings.immediateSokuon ?? false) !==
@@ -440,6 +442,7 @@ $("reset-settings").onclick = async () => {
     strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
+    conversionKeys: false,
     outputMode: "romaji",
     outputGap: 0,
     timing: { ...DEFAULT_TIMING },
@@ -1152,6 +1155,10 @@ function render() {
     $(id).value = value;
   }
   $("host-layout").value = state.settings.flags & 1 ? "jis" : "us";
+  const conversionUnavailable = !!state.client && !state.client.conversionKeysSupported;
+  $("conversion-keys").checked = !!state.settings.conversionKeys;
+  $("conversion-keys").disabled = state.busy || conversionUnavailable;
+  $("conversion-keys-support").hidden = !conversionUnavailable;
   $("alt-enabled").checked = !!(state.settings.flags & 2);
   $("mejiro-enabled").checked = !!(state.settings.flags & 4);
   showDependentSettings("alternate-layout-options", $("alt-enabled").checked, "alt-enabled");
@@ -1508,6 +1515,7 @@ $("edit-profile").onchange = async () => {
     strokeDelay: 0,
     immediateSokuon: false,
     autoImeSwitch: true,
+    conversionKeys: false,
     outputMode: "romaji",
     outputGap: 0,
     timing: { ...DEFAULT_TIMING },
@@ -1544,6 +1552,10 @@ $("output-mode").onchange = () => {
 };
 $("output-gap").onchange = () => {
   state.settings.outputGap = Number($("output-gap").value);
+  touch();
+};
+$("conversion-keys").onchange = () => {
+  state.settings.conversionKeys = $("conversion-keys").checked;
   touch();
 };
 $("auto-ime-switch").onchange = () => {
@@ -1626,6 +1638,8 @@ $("import-file").onchange = async () => {
     state.settings = parsed.settings;
     if (state.settings.strokeDelay === undefined && state.client?.strokeDelayMax)
       state.settings.strokeDelay = state.baseline?.settings.strokeDelay ?? 0;
+    if (state.client?.conversionKeysSupported)
+      state.settings.conversionKeys ??= state.baseline?.settings.conversionKeys ?? false;
     if (state.client?.strokeReleaseSymbols)
       state.settings.strokeReleaseSymbols ??= state.baseline?.settings.strokeReleaseSymbols;
     if (state.client?.outputSupported) {

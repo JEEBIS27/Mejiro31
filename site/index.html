@@ -11,8 +11,8 @@
     <title>Mejiro31</title>
     <link rel="stylesheet" href="./style.css?v=20261210-studio-sync" />
     <link rel="stylesheet" href="./prism.css?v=20261210-firmware-settings" />
-    <script type="module" src="./ui.js?v=20261210-firmware-settings"></script>
-    <script type="module" src="./app.js?v=20261210-firmware-settings"></script>
+    <script type="module" src="./ui.js?v=20261211-conversion-keys"></script>
+    <script type="module" src="./app.js?v=20261211-conversion-keys"></script>
   </head>
   <body>
     <aside class="sidebar" aria-label="Mejiro31">
@@ -298,6 +298,14 @@
                   <option value="jis">JIS</option>
                 </select>
               </label>
+              <div class="setting-with-help">
+                <label class="checkbox-label">
+                  <input id="conversion-keys" type="checkbox" role="switch" aria-describedby="conversion-keys-help conversion-keys-support" />
+                  英数・かなキーで無変換・変換を送る
+                </label>
+                <p id="conversion-keys-help" class="fine">オンにすると、英数キーは「無変換」、かなキーは「変換」を送信します。キーボード内の日英配列は引き続き切り替わります。</p>
+                <p id="conversion-keys-support" class="fine" hidden>本体に保存するには対応ファームウェアが必要です。</p>
+              </div>
               <label class="checkbox-label setting-with-help">
                 <input id="alt-enabled" type="checkbox" role="switch" aria-controls="alternate-layout-options" checked />
                 代替配列を有効にする

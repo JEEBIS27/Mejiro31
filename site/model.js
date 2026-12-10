@@ -1,5 +1,5 @@
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
-import { t } from "./locale.js?v=20261210-firmware-settings";
+import { t } from "./locale.js?v=20261211-conversion-keys";
 import { validateRules } from "./rules.js?v=20261203-dictionary-assignments";
 export const ROWS = 4,
   COLS = 12,
@@ -63,6 +63,7 @@ export function validateSettings(settings, data) {
     (settings.outputMode !== undefined &&
       !["romaji", "jis-kana"].includes(settings.outputMode)) ||
     (settings.outputGap !== undefined && !OUTPUT_GAPS.includes(settings.outputGap)) ||
+    (settings.conversionKeys !== undefined && typeof settings.conversionKeys !== "boolean") ||
     (settings.autoImeSwitch !== undefined &&
       typeof settings.autoImeSwitch !== "boolean") ||
     (settings.immediateSokuon !== undefined &&

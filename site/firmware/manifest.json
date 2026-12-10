@@ -2,14 +2,14 @@
   "format": "mejiro31-firmware-v1",
   "assets": [
     {
-      "filename": "mejiro31_jp.uf2",
-      "size": 737792,
-      "sha256": "710785c9eba658e3bd4efd16e402251c55f11fcc7032099693e6159746ceaebe"
-    },
-    {
       "filename": "mejiro31_en.uf2",
       "size": 737792,
-      "sha256": "80bcf1b01c8c152f11abd40770b035a5d074d1c684a421c8074935cf645ff3fa"
+      "sha256": "aea5e12366a4627a98e180ebdfa1855b3055fecaafd4c785aefbbf7f0d7a5d80"
+    },
+    {
+      "filename": "mejiro31_jp.uf2",
+      "size": 737792,
+      "sha256": "9c82be351f563e904a789a4e76abaaa47573c9bf4d32b19c3fc0d19a1483fbf7"
     }
   ]
 }

@@ -1,9 +1,9 @@
 // RMK studio protocol v1. Coordinates here are logical positions, including combos.
-import { DEFAULT_REPEAT, DEFAULT_TIMING, HOST_MODES, KEY_COUNT, LAYERS, OUTPUT_GAPS, RMK_LAYOUT_COUNT, supportedCode, validateSettings } from "./model.js?v=20261210-studio-sync";
+import { DEFAULT_REPEAT, DEFAULT_TIMING, HOST_MODES, KEY_COUNT, LAYERS, OUTPUT_GAPS, RMK_LAYOUT_COUNT, supportedCode, validateSettings } from "./model.js?v=20261211-conversion-keys";
 import { decodeRule, encodeRule, RULE_CAPACITY, validateRules } from "./rules.js?v=20261203-dictionary-assignments";
 
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
-import { t } from "./locale.js?v=20261210-firmware-settings";
+import { t } from "./locale.js?v=20261211-conversion-keys";
 
 const dictionaryOffset = 16 + 2 * KEY_COUNT * LAYERS;
 const recordSize = 144;
@@ -18,7 +18,7 @@ export function crc32(bytes) {
   return ~crc >>> 0;
 }
 
-export function validateRmkSettings(settings, data, { strokeDelayMax = 7, hostModeSupported = true, strokeReleaseSymbols = 15, immediateSokuonSupported = true, autoImeSwitchSupported = true, outputSupported = true, shortcutsSupported = true } = {}) {
+export function validateRmkSettings(settings, data, { strokeDelayMax = 7, hostModeSupported = true, strokeReleaseSymbols = 15, immediateSokuonSupported = true, autoImeSwitchSupported = true, outputSupported = true, shortcutsSupported = true, conversionKeysSupported = true } = {}) {
   validateSettings(settings, data);
   if (settings.en >= RMK_LAYOUT_COUNT || settings.jp >= RMK_LAYOUT_COUNT)
     throw Error(t("この配列はRMKファームウェアに対応していません。"));
@@ -29,6 +29,7 @@ export function validateRmkSettings(settings, data, { strokeDelayMax = 7, hostMo
   if (!hostModeSupported && (settings.hostMode ?? "default") !== "default")
     throw Error(t("このファームウェアはRMKのOS設定に対応していません。"));
   if ((!shortcutsSupported && ((settings.shortcutHome ?? "auto") !== "auto" || (settings.modifierOrder ?? 0) !== 0)) ||
+      (!conversionKeysSupported && settings.conversionKeys) ||
       (!autoImeSwitchSupported && settings.autoImeSwitch === false) ||
       (!immediateSokuonSupported && settings.immediateSokuon) ||
       (!outputSupported && ((settings.outputMode ?? "romaji") !== "romaji" || (settings.outputGap ?? 0) !== 0)))
@@ -51,7 +52,7 @@ export function encodeProfile({ settings, keymap, rules }, data) {
     settings.flags | ((settings.strokeDelay ?? 0) << 3),
     settings.en | ((modifierOrder & 7) << 5),
     settings.jp | ((modifierOrder >> 3) << 5),
-    Number(settings.firstUp ?? true) | ((settings.strokeReleaseSymbols ?? 0) << 1) | (shortcutHome << 5),
+    Number(settings.firstUp ?? true) | ((settings.strokeReleaseSymbols ?? 0) << 1) | (shortcutHome << 5) | (Number(!!settings.conversionKeys) << 7),
   ]);
   view.setUint16(4, timing.combo, true);
   view.setUint16(6, timing.continuation, true);
@@ -69,7 +70,7 @@ export function encodeProfile({ settings, keymap, rules }, data) {
 
 export function decodeProfile(bytes, data) {
   if (bytes.length < dictionaryOffset || bytes.length !== dictionaryOffset + bytes[11] * recordSize || bytes.length > maxSize ||
-      (bytes[0] >> 3) > 7 || (bytes[3] >> 5) >= shortcutHomeModes.length || ((bytes[10] >> 1) & 3) >= HOST_MODES.length) throw Error(t("本体の設定形式が一致しません。"));
+      (bytes[0] >> 3) > 7 || ((bytes[3] >> 5) & 3) >= shortcutHomeModes.length || ((bytes[10] >> 1) & 3) >= HOST_MODES.length) throw Error(t("本体の設定形式が一致しません。"));
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const word = i => view.getUint16(i, true);
   const settings = {
@@ -78,9 +79,10 @@ export function decodeProfile(bytes, data) {
     repeat: { enabled: !!(bytes[10] & 1), delay: word(12), interval: word(14) },
   };
   if (bytes[0] >> 3) settings.strokeDelay = bytes[0] >> 3;
+  if (bytes[3] & 0x80) settings.conversionKeys = true;
   const releaseSymbols = (bytes[3] >> 1) & 15;
   if (releaseSymbols) settings.strokeReleaseSymbols = releaseSymbols;
-  const shortcutHome = bytes[3] >> 5;
+  const shortcutHome = (bytes[3] >> 5) & 3;
   if (shortcutHome) settings.shortcutHome = shortcutHomeModes[shortcutHome];
   const modifierOrder = (bytes[1] >> 5) | ((bytes[2] >> 5) << 3);
   if (modifierOrder) settings.modifierOrder = modifierOrder;
@@ -131,6 +133,7 @@ export async function readProfile(client, progress = () => {}) {
   }
   if (crc32(bytes) !== revision) throw Error(t("読み込み中に設定が変わりました。再接続してください。"));
   const profile = decodeProfile(bytes,client.data);
+  if (client.conversionKeysSupported) profile.settings.conversionKeys ??= false;
   client.revision = revision;
   return profile;
 }
