@@ -160,6 +160,7 @@ h2 { font-size: 18px; }
   min-width: 0; margin: 16px 0 0; padding: 0; border: 0;
 }
 .stroke-release-symbols .checkbox-label { min-height: 32px; }
+.stroke-release-symbols .fine { flex-basis: 100%; margin: 0; }
 #shortcut-settings h3 { margin: 20px 0 12px; }
 #shortcut-settings .fine { margin-top: 8px; }
 
@@ -175,14 +176,19 @@ h2 { font-size: 18px; }
 #sidebar-toggle { position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; }
 .sidebar.collapsed { width: 60px; align-items: center; padding-inline: 7px; }
 .sidebar.collapsed .brand, .sidebar.collapsed #connection-label { display: none; }
-.sidebar.collapsed #sidebar-toggle { position: static; flex: none; margin-bottom: 16px; }
-.sidebar.collapsed .rail { width: 100%; }
+.sidebar.collapsed #sidebar-toggle { position: static; align-self: flex-start; flex: none; margin: 0 0 16px 5px; }
+.sidebar.collapsed .rail { align-self: flex-start; width: 45px; }
 .sidebar.collapsed .rail a { min-height: 44px; padding-inline: 0; }
 .sidebar.collapsed .rail :is(a, .rail-active-ink) { justify-content: center; }
 .sidebar.collapsed .rail a span:not(.icon, .rail-active-ink) { display: none; }
-.sidebar.collapsed .connection { flex: none; flex-direction: column; }
+.sidebar.collapsed .connection { align-self: flex-start; width: 45px; flex: none; flex-direction: column; }
 .sidebar.collapsed .connection #theme-toggle { margin: 0; }
 .sidebar.collapsed + .workspace { margin-left: 60px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar.width-motion { transition: width var(--motion-page) cubic-bezier(.2, .7, .2, 1); }
+  .sidebar.width-motion + .workspace { transition: margin-left var(--motion-page) cubic-bezier(.2, .7, .2, 1); }
+  .sidebar.width-motion .rail { white-space: nowrap; overflow-x: hidden; }
+}
 :root[data-sidebar-overlay] body { display: flex; flex-direction: column; height: 100dvh; }
 :root[data-sidebar-overlay] .workspace { margin: 0; flex: 1; height: auto; min-height: 0; }
 :root[data-sidebar-overlay] .sidebar {
@@ -211,7 +217,8 @@ h2 { font-size: 18px; }
 .sidebar-drawer-heading { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 #sidebar-drawer .rail { overscroll-behavior: contain; }
 #sidebar-drawer .rail a { min-height: 44px; touch-action: manipulation; }
-#sidebar-drawer::backdrop { background: #11160d; backdrop-filter: none; }
+#sidebar-drawer:not([open]), #sidebar-drawer:not([open])::backdrop { pointer-events: none; }
+#sidebar-drawer::backdrop { background: #11160d; backdrop-filter: none; opacity: 0; }
 #sidebar-drawer[open]::backdrop { opacity: .44; }
 @media (prefers-reduced-motion: no-preference) {
   #sidebar-drawer {
@@ -221,7 +228,10 @@ h2 { font-size: 18px; }
   }
   #sidebar-drawer[open] { transform: translateX(0); }
   #sidebar-drawer::backdrop { transition: opacity var(--motion-page) ease-out; }
-  @starting-style { #sidebar-drawer[open] { transform: translateX(-100%); } }
+  @starting-style {
+    #sidebar-drawer[open] { transform: translateX(-100%); }
+    #sidebar-drawer[open]::backdrop { opacity: 0; }
+  }
 }
 .search-field { display: block; position: relative; min-width: 0; }
 .search-field .icon {
@@ -370,10 +380,9 @@ button:disabled:not([aria-busy="true"]) { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sidebar .rail {
+  .sidebar .rail[data-highlight-motion] {
     transition: --rail-lead 300ms cubic-bezier(.30, .35, .30, 1),
-      --rail-trail 360ms cubic-bezier(.38, .25, .30, 1),
-      opacity var(--motion-feedback) ease-in-out, display var(--motion-feedback) allow-discrete;
+      --rail-trail 360ms cubic-bezier(.38, .25, .30, 1);
   }
   .sidebar .rail a::after {
     content: "";
@@ -413,14 +422,14 @@ button:disabled:not([aria-busy="true"]) { display: none; }
       overlay var(--motion-feedback) allow-discrete;
   }
   dialog::backdrop { transition: opacity var(--motion-feedback) ease-in-out; }
-  :is(.binding-panel[hidden], #page-search-results[hidden], dialog:not([open])),
-  dialog:not([open])::backdrop {
+  :is(.binding-panel[hidden], #page-search-results[hidden], dialog:not(#sidebar-drawer):not([open])),
+  dialog:not(#sidebar-drawer):not([open])::backdrop {
     opacity: 0;
     pointer-events: none;
   }
   [data-panel]:not([hidden]) { animation: page-enter var(--motion-page) cubic-bezier(.3333, .6667, .6667, 1); }
   @starting-style {
-    button:not(#save, [data-motion-key]), :is(.sidebar .rail, .binding-panel, #page-search-results, dialog[open]),
+    button:not(#save, [data-motion-key]), :is(.binding-panel, #page-search-results, dialog[open]),
     dialog[open]::backdrop { opacity: 0; }
   }
 }

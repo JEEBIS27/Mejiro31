@@ -1,5 +1,5 @@
 import { detectPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=20261210-studio-sync";
+import { english, t } from "./locale.js?v=20261210-firmware-settings";
 // Tests host-visible keyboard events only; never requests raw matrix access.
 export function inputEventLabel(event, platform) {
   // These are native browser events: the firmware's Ctrl/GUI swap has already happened.

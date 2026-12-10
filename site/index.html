@@ -10,9 +10,9 @@
     />
     <title>Mejiro31</title>
     <link rel="stylesheet" href="./style.css?v=20261210-studio-sync" />
-    <link rel="stylesheet" href="./prism.css?v=20261210-studio-sync" />
-    <script type="module" src="./ui.js?v=20261210-studio-sync"></script>
-    <script type="module" src="./app.js?v=20261210-studio-sync"></script>
+    <link rel="stylesheet" href="./prism.css?v=20261210-firmware-settings" />
+    <script type="module" src="./ui.js?v=20261210-firmware-settings"></script>
+    <script type="module" src="./app.js?v=20261210-firmware-settings"></script>
   </head>
   <body>
     <aside class="sidebar" aria-label="Mejiro31">
@@ -353,12 +353,13 @@
           <div class="settings-card" id="rmk-settings" hidden>
             <h2>RMKの入力設定</h2>
             <label>ショートカットのOS設定
-              <select id="host-mode">
+              <select id="host-mode" aria-describedby="host-mode-help">
                 <option value="default">本体の既定値</option>
                 <option id="host-detected" value="detected" hidden>この端末に合わせる</option>
                 <option value="standard">Windows・Linuxなど</option>
                 <option value="mac">macOS</option>
               </select>
+              <small class="fine" id="host-mode-help">OSに合わせてHome／EndとCtrl・Commandの動作を切り替えます。</small>
             </label>
           </div>
           <div class="settings-card rule-card">
@@ -436,11 +437,12 @@
           <div class="settings-card">
             <h2>メジロ式の設定</h2>
             <div class="switch-list">
-              <div>
+              <div class="setting-with-help">
                 <label class="checkbox-label">
-                  <input id="mejiro-enabled" type="checkbox" role="switch" aria-controls="mejiro-ime-options mejiro-options" checked />
+                  <input id="mejiro-enabled" type="checkbox" role="switch" aria-controls="mejiro-ime-options mejiro-options" aria-describedby="mejiro-enabled-help" checked />
                   速記モードでメジロ式を使用
                 </label>
+                <p class="fine" id="mejiro-enabled-help">オンにするとキーボード内でメジロ式の打鍵を変換します。オフにするとPloverなどの外部ソフトへ打鍵を送ります。</p>
                 <div id="mejiro-ime-options" class="dependent-settings" inert>
                   <div class="dependent-settings-clip">
                     <div class="dependent-settings-content setting-with-help">
@@ -463,10 +465,13 @@
                   </div>
                 </div>
               </div>
-              <label class="checkbox-label">
-                <input id="first-up" type="checkbox" role="switch" checked />First up chords
-                send（最初のキーを離した時点で送信）
-              </label>
+              <div class="setting-with-help">
+                <label class="checkbox-label">
+                  <input id="first-up" type="checkbox" role="switch" aria-describedby="first-up-help" checked />First up chords
+                  send（最初のキーを離した時点で送信）
+                </label>
+                <p class="fine" id="first-up-help">オフにすると、その打鍵で押したキーをすべて離してから確定します。</p>
+              </div>
               <div>
                 <div id="mejiro-options" class="dependent-settings" inert>
                   <div class="dependent-settings-clip">
@@ -495,12 +500,13 @@
                                   </select>
                                   <small id="stroke-delay-count-help" class="fine">指定した打鍵数を超えると、最も古い打鍵を入力に反映します。</small>
                                 </label>
-                                <fieldset id="stroke-release-symbols" class="stroke-release-symbols">
+                                <fieldset id="stroke-release-symbols" class="stroke-release-symbols" aria-describedby="stroke-release-help">
                                   <legend>保留を解除する記号</legend>
                                   <label class="checkbox-label"><input type="checkbox" name="stroke-release-symbol" value="1" aria-label="読点（、）" />、</label>
                                   <label class="checkbox-label"><input type="checkbox" name="stroke-release-symbol" value="2" aria-label="句点（。）" />。</label>
                                   <label class="checkbox-label"><input type="checkbox" name="stroke-release-symbol" value="4" aria-label="感嘆符（！）" />！</label>
                                   <label class="checkbox-label"><input type="checkbox" name="stroke-release-symbol" value="8" aria-label="疑問符（？）" />？</label>
+                                  <p class="fine" id="stroke-release-help">選んだ記号を入力すると、保留中の打鍵をまとめて出力します。</p>
                                 </fieldset>
                               </div>
                             </div>
@@ -516,10 +522,12 @@
                             <div class="dependent-settings-clip">
                               <div class="dependent-settings-content settings-fields">
                                 <label>リピート開始まで（ms）
-                                  <input id="repeat-delay" type="number" min="1" max="5000" value="200" />
+                                  <input id="repeat-delay" type="number" min="1" max="5000" value="200" aria-describedby="repeat-delay-help" />
+                                  <small class="fine" id="repeat-delay-help">2回目を押したままにしてから、繰り返しが始まるまでの時間です。</small>
                                 </label>
                                 <label>リピート間隔（ms）
-                                  <input id="repeat-interval" type="number" min="1" max="1000" value="30" />
+                                  <input id="repeat-interval" type="number" min="1" max="1000" value="30" aria-describedby="repeat-interval-help" />
+                                  <small class="fine" id="repeat-interval-help">繰り返すストロークの間隔です。</small>
                                 </label>
                               </div>
                             </div>
@@ -551,10 +559,11 @@
                           </div>
                           <div class="settings-fields mejiro-output-fields">
                             <label for="output-mode">出力方式
-                              <select id="output-mode" aria-controls="sokuon-options output-kana-options" aria-describedby="output-kana-help output-support">
+                              <select id="output-mode" aria-controls="sokuon-options output-kana-options" aria-describedby="output-mode-help output-support">
                                 <option value="romaji">ローマ字</option>
                                 <option value="jis-kana">JISかな</option>
                               </select>
+                              <small id="output-mode-help" class="fine">メジロ式の打鍵を、PCのIMEへローマ字またはJISかなのキー入力として送ります。</small>
                             </label>
                             <label for="output-gap">キーの送信間隔
                               <select id="output-gap" aria-describedby="output-gap-help output-support">

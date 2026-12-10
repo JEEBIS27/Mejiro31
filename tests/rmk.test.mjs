@@ -14,13 +14,14 @@ const original = {
 };
 
 class RmkDevice extends EventTarget {
-  constructor(image, { profile = 1, defaultMac = 0, depth = 7, symbols = 0 } = {}) {
+  constructor(image, { profile = 1, defaultMac = 0, depth = 7, symbols = 0, options = 0 } = {}) {
     super();
     this.image = image;
     this.profile = profile;
     this.defaultMac = defaultMac;
     this.depth = depth;
     this.symbols = symbols;
+    this.options = options;
     this.opened = true;
     this.unlocked = true;
     this.sent = [];
@@ -36,7 +37,7 @@ class RmkDevice extends EventTarget {
       reply.fill(0);
       if (bytes[1] === 0) {
         reply.set(new TextEncoder().encode("RMK2M31WEB01"));
-        reply.set([this.profile, this.defaultMac, this.depth, this.symbols], 12);
+        reply.set([this.profile, this.defaultMac, this.depth, this.symbols, this.options], 12);
       } else {
         reply[0] = Number(this.unlocked);
       }
@@ -73,7 +74,7 @@ class RmkDevice extends EventTarget {
 }
 
 test("RMK reads the selected firmware profile and saves all changes in one transaction", async () => {
-  const device = new RmkDevice(encodeProfile(original, data), { defaultMac: 1, symbols: 15 });
+  const device = new RmkDevice(encodeProfile(original, data), { defaultMac: 1, symbols: 15, options: 31 });
   const client = new MejiroHID(device, data);
   const settings = await client.identify();
   assert.equal(client.rmk, true);
@@ -87,6 +88,7 @@ test("RMK reads the selected firmware profile and saves all changes in one trans
   next.settings.hostMode = "standard";
   next.settings.strokeDelay = 3;
   next.settings.strokeReleaseSymbols = 5;
+  Object.assign(next.settings, { immediateSokuon: true, autoImeSwitch: false, outputMode: "jis-kana", outputGap: 5, shortcutHome: "native", modifierOrder: 24 });
   next.rules = [{ kind: 0, key: "A-", value: "あ", row: "", context: 0, hidden: false }];
   const progress = [];
   assert.deepEqual(await client.saveConfiguration(before, next, value => progress.push(value)), next);
@@ -101,7 +103,7 @@ test("RMK rejects unavailable settings, unsupported key edits, and stale or lock
   const client = new MejiroHID(device, data);
   const before = await client.readConfiguration(await client.identify());
   const sent = device.sent.length;
-  for (const settings of [{ outputGap: 2 }, { strokeDelay: 3 }, { strokeReleaseSymbols: 1 }, { modifierOrder: 1 },
+  for (const settings of [{ outputGap: 2 }, { outputMode: "jis-kana" }, { immediateSokuon: true }, { autoImeSwitch: false }, { strokeDelay: 3 }, { strokeReleaseSymbols: 1 }, { modifierOrder: 1 },
     { repeat: { enabled: true, delay: 0, interval: 30 } }]) {
     await assert.rejects(client.saveConfiguration(before, { ...before, settings: { ...before.settings, ...settings } }));
   }

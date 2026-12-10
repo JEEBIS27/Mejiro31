@@ -1,5 +1,5 @@
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
-import { t } from "./locale.js?v=20261210-studio-sync";
+import { t } from "./locale.js?v=20261210-firmware-settings";
 import { validateRules } from "./rules.js?v=20261203-dictionary-assignments";
 export const ROWS = 4,
   COLS = 12,

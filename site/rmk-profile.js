@@ -1,8 +1,9 @@
 // RMK studio protocol v1. Coordinates here are logical positions, including combos.
-import { DEFAULT_REPEAT, DEFAULT_TIMING, HOST_MODES, KEY_COUNT, LAYERS, RMK_LAYOUT_COUNT, supportedCode, validateSettings } from "./model.js?v=20261210-studio-sync";
+import { DEFAULT_REPEAT, DEFAULT_TIMING, HOST_MODES, KEY_COUNT, LAYERS, OUTPUT_GAPS, RMK_LAYOUT_COUNT, supportedCode, validateSettings } from "./model.js?v=20261210-studio-sync";
 import { decodeRule, encodeRule, RULE_CAPACITY, validateRules } from "./rules.js?v=20261203-dictionary-assignments";
 
-import { t } from "./locale.js?v=20261210-studio-sync";
+import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
+import { t } from "./locale.js?v=20261210-firmware-settings";
 
 const dictionaryOffset = 16 + 2 * KEY_COUNT * LAYERS;
 const recordSize = 144;
@@ -17,7 +18,7 @@ export function crc32(bytes) {
   return ~crc >>> 0;
 }
 
-export function validateRmkSettings(settings, data, { strokeDelayMax = 7, hostModeSupported = true, strokeReleaseSymbols = 15 } = {}) {
+export function validateRmkSettings(settings, data, { strokeDelayMax = 7, hostModeSupported = true, strokeReleaseSymbols = 15, immediateSokuonSupported = true, autoImeSwitchSupported = true, outputSupported = true, shortcutsSupported = true } = {}) {
   validateSettings(settings, data);
   if (settings.en >= RMK_LAYOUT_COUNT || settings.jp >= RMK_LAYOUT_COUNT)
     throw Error(t("この配列はRMKファームウェアに対応していません。"));
@@ -27,10 +28,11 @@ export function validateRmkSettings(settings, data, { strokeDelayMax = 7, hostMo
     throw Error(t("このファームウェアでは選んだ記号で保留を解除できません。"));
   if (!hostModeSupported && (settings.hostMode ?? "default") !== "default")
     throw Error(t("このファームウェアはRMKのOS設定に対応していません。"));
-  if ((settings.shortcutHome ?? "auto") !== "auto" || (settings.modifierOrder ?? 0) !== 0 ||
-      settings.autoImeSwitch === false || settings.immediateSokuon ||
-      (settings.outputMode ?? "romaji") !== "romaji" || (settings.outputGap ?? 0) !== 0)
-    throw Error(t("このRMKファームウェアではVial専用の設定を保存できません。"));
+  if ((!shortcutsSupported && ((settings.shortcutHome ?? "auto") !== "auto" || (settings.modifierOrder ?? 0) !== 0)) ||
+      (!autoImeSwitchSupported && settings.autoImeSwitch === false) ||
+      (!immediateSokuonSupported && settings.immediateSokuon) ||
+      (!outputSupported && ((settings.outputMode ?? "romaji") !== "romaji" || (settings.outputGap ?? 0) !== 0)))
+    throw Error(t("このRMKファームウェアは、選択した設定に対応していません。"));
 }
 
 export function encodeProfile({ settings, keymap, rules }, data) {
@@ -43,11 +45,20 @@ export function encodeProfile({ settings, keymap, rules }, data) {
   const view = new DataView(bytes.buffer);
   const timing = settings.timing ?? DEFAULT_TIMING;
   const repeat = settings.repeat ?? DEFAULT_REPEAT;
-  bytes.set([settings.flags | ((settings.strokeDelay ?? 0) << 3), settings.en, settings.jp, Number(settings.firstUp ?? true) | ((settings.strokeReleaseSymbols ?? 0) << 1)]);
+  const modifierOrder = settings.modifierOrder ?? 0;
+  const shortcutHome = shortcutHomeModes.indexOf(settings.shortcutHome ?? "auto");
+  bytes.set([
+    settings.flags | ((settings.strokeDelay ?? 0) << 3),
+    settings.en | ((modifierOrder & 7) << 5),
+    settings.jp | ((modifierOrder >> 3) << 5),
+    Number(settings.firstUp ?? true) | ((settings.strokeReleaseSymbols ?? 0) << 1) | (shortcutHome << 5),
+  ]);
   view.setUint16(4, timing.combo, true);
   view.setUint16(6, timing.continuation, true);
   view.setUint16(8, timing.hold, true);
-  bytes[10] = Number(repeat.enabled) | (HOST_MODES.indexOf(settings.hostMode ?? "default") << 1);
+  bytes[10] = Number(repeat.enabled) | (HOST_MODES.indexOf(settings.hostMode ?? "default") << 1) |
+    (Number(!!settings.immediateSokuon) << 3) | (Number(settings.autoImeSwitch === false) << 4) |
+    (Number(settings.outputMode === "jis-kana") << 5) | (OUTPUT_GAPS.indexOf(settings.outputGap ?? 0) << 6);
   bytes[11] = rules.length;
   view.setUint16(12, repeat.delay, true);
   view.setUint16(14, repeat.interval, true);
@@ -58,17 +69,28 @@ export function encodeProfile({ settings, keymap, rules }, data) {
 
 export function decodeProfile(bytes, data) {
   if (bytes.length < dictionaryOffset || bytes.length !== dictionaryOffset + bytes[11] * recordSize || bytes.length > maxSize ||
-      (bytes[0] >> 3) > 7 || (bytes[3] >> 1) > 15 || (bytes[10] >> 1) >= HOST_MODES.length) throw Error(t("本体の設定形式が一致しません。"));
+      (bytes[0] >> 3) > 7 || (bytes[3] >> 5) >= shortcutHomeModes.length || ((bytes[10] >> 1) & 3) >= HOST_MODES.length) throw Error(t("本体の設定形式が一致しません。"));
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const word = i => view.getUint16(i, true);
   const settings = {
-    flags: bytes[0] & 7, en: bytes[1], jp: bytes[2], firstUp: !!(bytes[3] & 1),
+    flags: bytes[0] & 7, en: bytes[1] & 31, jp: bytes[2] & 31, firstUp: !!(bytes[3] & 1),
     timing: { combo: word(4), continuation: word(6), hold: word(8) },
     repeat: { enabled: !!(bytes[10] & 1), delay: word(12), interval: word(14) },
   };
   if (bytes[0] >> 3) settings.strokeDelay = bytes[0] >> 3;
-  if (bytes[3] >> 1) settings.strokeReleaseSymbols = bytes[3] >> 1;
-  if (bytes[10] >> 1) settings.hostMode = HOST_MODES[bytes[10] >> 1];
+  const releaseSymbols = (bytes[3] >> 1) & 15;
+  if (releaseSymbols) settings.strokeReleaseSymbols = releaseSymbols;
+  const shortcutHome = bytes[3] >> 5;
+  if (shortcutHome) settings.shortcutHome = shortcutHomeModes[shortcutHome];
+  const modifierOrder = (bytes[1] >> 5) | ((bytes[2] >> 5) << 3);
+  if (modifierOrder) settings.modifierOrder = modifierOrder;
+  const options = bytes[10];
+  const host = (options >> 1) & 3;
+  if (host) settings.hostMode = HOST_MODES[host];
+  if (options & 8) settings.immediateSokuon = true;
+  if (options & 16) settings.autoImeSwitch = false;
+  if (options & 32) settings.outputMode = "jis-kana";
+  if (options >> 6) settings.outputGap = OUTPUT_GAPS[options >> 6];
   validateRmkSettings(settings, data);
   const keymap = Array.from({length: LAYERS}, (_, layer) =>
     Array.from({length: KEY_COUNT}, (_, i) => word(16 + 2 * (layer * KEY_COUNT + i))));

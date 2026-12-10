@@ -1,6 +1,6 @@
 import { shortcutHomeModes } from "./shortcuts.js?v=20261126-prism";
-import { t } from "./locale.js?v=20261210-studio-sync";
-import { readProfile, saveProfile, validateRmkSettings } from "./rmk-profile.js?v=20261210-studio-sync";
+import { t } from "./locale.js?v=20261210-firmware-settings";
+import { readProfile, saveProfile, validateRmkSettings } from "./rmk-profile.js?v=20261210-firmware-settings";
 import {
   UID,
   DEFAULT_REPEAT,
@@ -104,6 +104,11 @@ export class MejiroHID {
       this.defaultMac = this.hostModeSupported && id[13] === 1;
       this.strokeDelayMax = id[14] <= 7 ? id[14] : 0;
       this.strokeReleaseSymbols = this.strokeDelayMax ? id[15] & 15 : 0;
+      const options = this.hostModeSupported ? id[16] : 0;
+      this.immediateSokuonSupported = !!(options & 1);
+      this.autoImeSwitchSupported = !!(options & 2);
+      this.outputSupported = (options & 12) === 12;
+      this.shortcutsSupported = !!(options & 16);
       this.profile = this.hostModeSupported && id[12] === 1 ? "en" : "jp";
       this.ruleCapacity = RULE_CAPACITY;
       this.initialRmkConfiguration = await readProfile(this);
@@ -143,7 +148,7 @@ export class MejiroHID {
     if (this.rmk) {
       validateRmkSettings(settings, this.data, this);
     } else {
-      if (settings.strokeReleaseSymbols)
+      if ((settings.strokeReleaseSymbols ?? 0) & ~(this.strokeReleaseSymbols ?? 0))
         fail(t("このファームウェアでは選んだ記号で保留を解除できません。"));
       if ((settings.hostMode ?? "default") !== "default")
         fail(t("このファームウェアはRMKのOS設定に対応していません。"));
@@ -153,8 +158,8 @@ export class MejiroHID {
   }
   async saveConfiguration(before, after, progress = () => {}) {
     if (this.rmk) {
-      const { repeat, hostMode, strokeReleaseSymbols } = before.settings;
-      after = { ...after, settings: { repeat, hostMode, strokeReleaseSymbols, ...after.settings } };
+      const { repeat, hostMode, strokeReleaseSymbols, shortcutHome, modifierOrder, immediateSokuon, autoImeSwitch, outputMode, outputGap } = before.settings;
+      after = { ...after, settings: { repeat, hostMode, strokeReleaseSymbols, shortcutHome, modifierOrder, immediateSokuon, autoImeSwitch, outputMode, outputGap, ...after.settings } };
     }
     this.validateConfigurationSettings(after.settings);
     if (this.rmk) {
@@ -187,25 +192,33 @@ export class MejiroHID {
     this.appleHost = !!result[14];
     return { shortcutHome: shortcutHomeModes[result[12]], modifierOrder: result[13] };
   }
-  async strokeDelay(depth) {
+  async strokeDelay(depth, symbols) {
     const op = depth === undefined ? 10 : 9;
     const packet = new Uint8Array(32);
     packet.set([0xfa, 1, op, 0, ...SIGNATURE]);
     if (depth !== undefined) packet[27] = depth;
+    if (symbols !== undefined) {
+      packet[28] = 0x53;
+      packet[29] = symbols;
+    }
     const result = await this.request(packet);
     if (result[0] !== 0xfa || result[1] !== 1 || result[2] !== op ||
         SIGNATURE.some((value, index) => value !== result[index + 4]))
       fail(t("打鍵保留設定の応答が一致しません。"));
     if (op === 10 && result[3] === 2) {
       this.strokeDelayMax = 0;
+      this.strokeReleaseSymbols = 0;
       return {};
     }
     if (result[3] === 1) fail("キーボードのロックを解除してください。");
-    if (result[3] || result[26] < 1 || result[26] > 7 || result[27] > result[26] ||
+    const supportsSymbols = result[28] === 0x53;
+    if ((supportsSymbols && result[29] > 15) || (symbols !== undefined && (!supportsSymbols || result[29] !== symbols)) ||
+        result[3] || result[26] < 1 || result[26] > 7 || result[27] > result[26] ||
         (depth !== undefined && result[27] !== depth))
       fail(t("打鍵保留設定を読み書きできませんでした。"));
     this.strokeDelayMax = result[26];
-    return { strokeDelay: result[27] };
+    this.strokeReleaseSymbols = supportsSymbols ? 15 : 0;
+    return { strokeDelay: result[27], ...(supportsSymbols ? { strokeReleaseSymbols: result[29] } : {}) };
   }
 
   async checkStrokeDelay(settings) {
@@ -309,8 +322,10 @@ export class MejiroHID {
     }
     if (this.strokeDelayMax) {
       const current = await this.strokeDelay();
-      Object.assign(settings, next?.strokeDelay !== undefined && current.strokeDelay !== next.strokeDelay
-        ? await this.strokeDelay(next.strokeDelay)
+      const depth = next?.strokeDelay ?? current.strokeDelay;
+      const symbols = this.strokeReleaseSymbols ? next?.strokeReleaseSymbols ?? current.strokeReleaseSymbols : undefined;
+      Object.assign(settings, depth !== current.strokeDelay || symbols !== current.strokeReleaseSymbols
+        ? await this.strokeDelay(depth, this.strokeReleaseSymbols ? symbols : undefined)
         : current);
     }
     validateSettings(settings, this.data);
@@ -603,6 +618,7 @@ export class MejiroHID {
         (actualSettings.outputMode ?? "romaji") !== settings.outputMode) ||
       (settings.outputGap !== undefined && (actualSettings.outputGap ?? 0) !== settings.outputGap) ||
       (settings.strokeDelay !== undefined && (actualSettings.strokeDelay ?? 0) !== settings.strokeDelay) ||
+      (settings.strokeReleaseSymbols !== undefined && (actualSettings.strokeReleaseSymbols ?? 0) !== settings.strokeReleaseSymbols) ||
       (settings.autoImeSwitch !== undefined &&
         (actualSettings.autoImeSwitch ?? true) !== settings.autoImeSwitch) ||
       (actualSettings.immediateSokuon ?? false) !==

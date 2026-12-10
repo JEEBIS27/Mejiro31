@@ -1,4 +1,4 @@
-import { english, languageSetting, localizePage, setSiteLanguage, t } from "./locale.js?v=20261210-studio-sync";
+import { english, languageSetting, localizePage, setSiteLanguage, t } from "./locale.js?v=20261210-firmware-settings";
 import { initPageSearch } from "./page-search.js?v=20261127-english-copy";
 import { initInputTest } from "./input-test.js?v=20261210-studio-sync";
 // View navigation and accessible icon controls, independent of device state.
@@ -98,6 +98,7 @@ function updateSidebarLayout() {
 
   const railHadFocus = rail.contains(document.activeElement);
   overlaySidebar = overlay;
+  sidebar.classList.remove("width-motion");
   document.documentElement.toggleAttribute("data-sidebar-overlay", overlay);
   if (overlay) {
     drawer.append(rail);
@@ -119,8 +120,10 @@ toggle.addEventListener("click", () => {
     drawerClose.focus({ preventScroll: true });
   } else {
     inlineExpanded = !inlineExpanded;
+    sidebar.classList.add("width-motion");
     sidebar.classList.toggle("collapsed", !inlineExpanded);
   }
+  positionHighlight();
   updateSidebarToggle();
 });
 drawerClose.addEventListener("click", () => drawer.close());
@@ -156,20 +159,28 @@ for (const link of railLinks) {
   ink.append(...[...link.childNodes].map(node => node.cloneNode(true)));
   link.append(ink);
 }
-function positionHighlight() {
+let highlightGeometry;
+let highlightedLink;
+function positionHighlight(animate = false) {
   const active = rail.querySelector('[aria-current="page"]');
   if (!active?.offsetWidth) return;
   const position = active.offsetTop;
-  for (const link of railLinks) {
-    link.style.setProperty("--row-position", link.offsetTop + "px");
-  }
-  rail.style.setProperty("--link-width", active.offsetWidth + "px");
-  rail.style.setProperty("--link-height", active.offsetHeight + "px");
+  const width = active.offsetWidth;
+  const height = active.offsetHeight;
+  const offsets = railLinks.map(link => link.offsetTop);
+  const geometry = [width, height, position, ...offsets].join(",");
+  if (highlightGeometry === geometry && highlightedLink === active) return;
+  rail.toggleAttribute("data-highlight-motion", animate && !!highlightedLink && active !== highlightedLink);
+  highlightGeometry = geometry;
+  highlightedLink = active;
+  railLinks.forEach((link, index) => link.style.setProperty("--row-position", offsets[index] + "px"));
+  rail.style.setProperty("--link-width", width + "px");
+  rail.style.setProperty("--link-height", height + "px");
   rail.style.setProperty("--rail-lead", position + "px");
   rail.style.setProperty("--rail-trail", position + "px");
   highlight.hidden = false;
 }
-const railObserver = new ResizeObserver(positionHighlight);
+const railObserver = new ResizeObserver(() => positionHighlight());
 railObserver.observe(rail);
 for (const link of railLinks) railObserver.observe(link);
 
@@ -185,7 +196,7 @@ function showView() {
     if (link.dataset.view === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  positionHighlight();
+  positionHighlight(true);
   document.getElementById("view-title").textContent = t(titles[view]);
   search.setPanel(document.getElementById(view), t(titles[view]));
   document.title = `${t(titles[view])} · Mejiro31`;

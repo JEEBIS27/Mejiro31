@@ -4,7 +4,7 @@
 
 At widths of 820px or less, open the sidebar as a modal drawer from the menu button. The optional Hide sidebar preference applies the same layout at any width and is saved in the browser. The drawer enters from the left, dims the workspace, and keeps the workspace in place. It closes with the close button, Escape, a click on the backdrop, or selection of an internal page. Honor reduced-motion preferences.
 
-When the desktop sidebar is collapsed, keep each existing destination in a compact vertical rail. Show only icons and retain the accessible labels, tooltips, keyboard focus, and current-page highlight.
+When the desktop sidebar is collapsed, keep each existing destination in a compact vertical rail. Show only icons and retain the accessible labels, tooltips, keyboard focus, and current-page highlight. On desktop, animate the sidebar width and workspace inset together when the user expands or collapses it. Switch layouts immediately at the viewport breakpoint or when the Hide sidebar preference changes. Keep the modal drawer visible while it slides out, and fade the backdrop separately. Move the current-page highlight when the selected page changes. When opening, closing, or resizing the sidebar, keep the highlight aligned with its link.
 
 Use the Appearance settings for the system, light, and dark theme choices. Keep the sidebar button for switching between light and dark.
 

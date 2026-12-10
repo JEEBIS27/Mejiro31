@@ -1,7 +1,7 @@
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
 import { detectPlatform, legendPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=20261210-studio-sync";
+import { english, t } from "./locale.js?v=20261210-firmware-settings";
 import { reverseLookup } from "./reverse.js?v=20261126-lexical";
 import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
@@ -16,7 +16,7 @@ import {
 import { createKeyIcon } from "./key-icons.js?v=20261127-layout-icon";
 import { downloadKeymapPNG } from "./keymap-image.js?v=20261127-layout-icon";
 import { keyDescription, keyName, macKeySymbol, stenoKeyLegend } from "./key-names.js?v=20261210-studio-sync";
-import { setIcon } from "./ui.js?v=20261210-studio-sync";
+import { setIcon } from "./ui.js?v=20261210-firmware-settings";
 import {
   keyChoices,
   searchChoices,
@@ -37,7 +37,7 @@ import {
   supportedCode,
   rmkAssignableCode,
 } from "./model.js?v=20261210-studio-sync";
-import { connectKeyboard } from "./hid.js?v=20261210-studio-sync";
+import { connectKeyboard } from "./hid.js?v=20261210-firmware-settings";
 import { ruleId, validRuleKey } from "./rules.js?v=20261203-dictionary-assignments";
 import {
   boardKeys,
@@ -931,7 +931,7 @@ for (const field of modifierFields) {
   field.replaceChildren(...modifierNames.map((name, i) => new Option(name, i)));
 }
 function effectiveModifiers() {
-  if (state.client?.rmk) return modifierOrder(0, activePlatform() === "mac");
+  if (state.client?.rmk) return modifierOrder(state.settings.modifierOrder ?? 0, activePlatform() === "mac");
   return modifierOrder(state.settings.modifierOrder ?? 0, state.client?.appleHost ?? (detectedOS?.legends === "mac"));
 }
 function outputKey(code) {
@@ -947,8 +947,8 @@ function outputKey(code) {
 }
 function outputLegend(code) {
   const home = state.settings.shortcutHome ?? "auto";
-  const appleHome = state.client?.rmk ? activePlatform() === "mac" :
-    home === "apple" || (home === "auto" && (state.client?.appleHost ?? (detectedOS?.legends === "mac")));
+  const apple = state.client?.rmk ? activePlatform() === "mac" : state.client?.appleHost ?? (detectedOS?.legends === "mac");
+  const appleHome = home === "apple" || (home === "auto" && apple);
   if (appleHome && (code === 74 || code === 77)) return code === 74 ? "⌘←" : "⌘→";
   return shortName(outputKey(code));
 }
@@ -988,7 +988,7 @@ modifierFields.forEach((field, i) => {
 function renderRmkSettings() {
   const rmk = !!state.client?.rmk;
   const hostSupported = !!state.client?.hostModeSupported;
-  $("shortcut-settings").hidden = rmk;
+  $("shortcut-settings").hidden = rmk && !state.client.shortcutsSupported;
   $("rmk-settings").hidden = !hostSupported;
   $("rmk-repeat").hidden = !rmk;
   $("host-mode").value = state.settings.hostMode ?? "default";
@@ -1188,7 +1188,7 @@ function render() {
   const kanaOutput = state.settings.outputMode === "jis-kana";
   showDependentSettings("output-kana-options", kanaOutput, "output-mode");
   showDependentSettings("sokuon-options", !kanaOutput, "output-mode");
-  $("output-mode").setAttribute("aria-describedby", kanaOutput ? "output-kana-help output-support" : "output-support");
+  $("output-mode").setAttribute("aria-describedby", kanaOutput ? "output-mode-help output-kana-help output-support" : "output-mode-help output-support");
   const oldImeSwitchFirmware = !!state.client && !state.client.autoImeSwitchSupported;
   $("auto-ime-switch").checked = state.settings.autoImeSwitch ?? true;
   $("auto-ime-switch").disabled = state.busy || oldImeSwitchFirmware;
@@ -1632,6 +1632,8 @@ $("import-file").onchange = async () => {
       state.settings.outputMode ??= state.baseline?.settings.outputMode;
       state.settings.outputGap ??= state.baseline?.settings.outputGap;
     }
+    if (state.settings.immediateSokuon === undefined && state.client?.immediateSokuonSupported)
+      state.settings.immediateSokuon = state.baseline?.settings.immediateSokuon;
     if (state.settings.autoImeSwitch === undefined && state.client?.autoImeSwitchSupported)
       state.settings.autoImeSwitch = state.baseline?.settings.autoImeSwitch;
     state.keymap = parsed.keymap;
