@@ -5,7 +5,7 @@
   },
   "keyboard": {
     "url": "https://github.com/JEEBIS27/qmk_firmware.git",
-    "ref": "a4b91eeb0372dd403f107b6953c9fc229db41500"
+    "ref": "47e88233681dc771626aff09300ebbd50a201e73"
   },
   "engine": {
     "url": "https://github.com/JEEBIS27/Mejiro_Engine.git",
