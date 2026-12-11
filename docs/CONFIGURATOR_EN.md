@@ -17,7 +17,7 @@
 4. If the keyboard is locked, select the unlock control and hold both outer keys on the top row.
 5. Save your settings to the keyboard. If it disconnects during saving, reconnect it and read back the settings.
 
-Under Keyboard settings, turn on **Send Muhenkan and Henkan with Eisu and Kana** and save to send Non-Convert from Eisu and Convert from Kana. The switch defaults to off on both supported QMK (Vial) and RMK firmware. Each key still selects its English or Japanese layout on the keyboard.
+Under Keyboard settings, turn on **Use Henkan/Muhenkan for IME switching** and save to send Non-Convert from Eisu and Convert from Kana. The switch defaults to off on both supported QMK (Vial) and RMK firmware. Each key still selects its English or Japanese layout on the keyboard.
 
 You can edit offline and export a JSON backup. Import backups from the same firmware profile as the connected keyboard.
 
