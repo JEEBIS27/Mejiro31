@@ -1,7 +1,7 @@
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
 import { detectPlatform, legendPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=20261211-conversion-keys";
+import { english, t } from "./locale.js?v=20261217-rmk-release";
 import { reverseLookup } from "./reverse.js?v=20261126-lexical";
 import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
@@ -16,7 +16,7 @@ import {
 import { createKeyIcon } from "./key-icons.js?v=20261127-layout-icon";
 import { downloadKeymapPNG } from "./keymap-image.js?v=20261127-layout-icon";
 import { keyDescription, keyName, macKeySymbol, stenoKeyLegend } from "./key-names.js?v=20261210-studio-sync";
-import { setIcon } from "./ui.js?v=20261211-conversion-keys";
+import { setIcon } from "./ui.js?v=20261217-rmk-release";
 import {
   keyChoices,
   searchChoices,
@@ -31,13 +31,12 @@ import {
   makeBackup,
   validateBackup,
   changes,
-  selectRelease,
   sitePreset,
   selectBundledFirmware,
   supportedCode,
   rmkAssignableCode,
-} from "./model.js?v=20261211-conversion-keys";
-import { connectKeyboard } from "./hid.js?v=20261211-conversion-keys";
+} from "./model.js?v=20261217-rmk-release";
+import { connectKeyboard } from "./hid.js?v=20261217-rmk-release";
 import { ruleId, validRuleKey } from "./rules.js?v=20261203-dictionary-assignments";
 import {
   boardKeys,
@@ -83,7 +82,6 @@ const state = {
   saving: false,
   unlocked: false,
   autoSave: false,
-  releases: [],
   firmwareManifest: null,
   unlockController: null,
   modified: false,
@@ -1854,8 +1852,7 @@ window.addEventListener("beforeunload", (e) => {
 function selectedFirmware() {
   const profile = english ? "en" : $("download-profile").value;
   const bundle = state.firmwareManifest;
-  if (bundle?.format === "mejiro31-firmware-v2") return selectBundledFirmware(bundle, profile);
-  return selectRelease(state.releases, profile) || selectBundledFirmware(bundle, profile);
+  return bundle?.format === "mejiro31-firmware-v2" ? selectBundledFirmware(bundle, profile) : null;
 }
 function updateDownload() {
   try {
@@ -1942,27 +1939,59 @@ for (const input of document.querySelectorAll('input[name="keyboard-color"]')) {
   });
 }
 
-// Make bundled downloads available independently of GitHub API availability.
-await Promise.allSettled([
-  (async () => {
-    const result = await fetch("./firmware/manifest.json", {
-      cache: "no-store",
+const archive = [];
+function showArchiveFile() {
+  const release = archive[$("archive-version").value];
+  const asset = release?.files[$("archive-file").value];
+  if (asset) $("archive-download").href = asset.url;
+}
+function showArchiveRelease() {
+  const release = archive[$("archive-version").value];
+  $("archive-file").replaceChildren(...release.files.map((asset, index) => new Option(asset.name, index)));
+  showArchiveFile();
+}
+$("archive-version").onchange = showArchiveRelease;
+$("archive-file").onchange = showArchiveFile;
+
+async function loadArchive() {
+  $("archive-status").textContent = t("過去のバージョンを確認中…");
+  const sources = [["QMK", "Mejiro31"], ["RMK", "Mejiro31-Firmware"]];
+  const results = await Promise.allSettled(sources.map(async ([family, repository]) => {
+    const response = await fetch(`https://api.github.com/repos/JEEBIS27/${repository}/releases?per_page=100`);
+    if (!response.ok) throw Error(response.status);
+    const releases = await response.json();
+    return releases.flatMap(release => {
+      if (release.draft || !Array.isArray(release.assets) ||
+          !/^[a-zA-Z0-9._-]+$/.test(release.tag_name) ||
+          (family === "RMK" && release.tag_name === state.firmwareManifest?.version)) return [];
+      const base = `https://github.com/JEEBIS27/${repository}/releases/download/${release.tag_name}/`;
+      const files = release.assets.flatMap(asset => {
+        if (!/^[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.uf2$/i.test(asset.name) ||
+            asset.browser_download_url !== base + asset.name) return [];
+        return [{ name: asset.name, url: asset.browser_download_url }];
+      });
+      return files.length ? [{ label: `${family} ${release.tag_name}`, files }] : [];
     });
-    if (!result.ok) throw Error("同梱UF2の一覧を読み込めませんでした。");
-    state.firmwareManifest = await result.json();
-    updateDownload();
-  })(),
-  (async () => {
-    const result = await fetch(
-      "https://api.github.com/repos/JEEBIS27/Mejiro31/releases?per_page=30",
-      { headers: { Accept: "application/vnd.github+json" } },
-    );
-    if (!result.ok) throw Error("GitHubのリリース情報を取得できませんでした。");
-    state.releases = await result.json();
-    updateDownload();
-  })(),
-]);
-updateDownload();
+  }));
+  archive.push(...results.flatMap(result => result.status === "fulfilled" ? result.value : []));
+  if (archive.length) {
+    $("archive-version").replaceChildren(...archive.map((release, index) => new Option(release.label, index)));
+    showArchiveRelease();
+    $("firmware-archive-controls").hidden = false;
+  }
+  $("archive-status").textContent = archive.length && results.every(result => result.status === "fulfilled")
+    ? "" : t("バージョン一覧は、下のリリース一覧からも確認できます。");
+}
+
+try {
+  const result = await fetch("./firmware/manifest.json", { cache: "no-store" });
+  if (result.ok) state.firmwareManifest = await result.json();
+} catch {
+  // The release links remain available when the bundled manifest cannot be fetched.
+} finally {
+  updateDownload();
+  void loadArchive();
+}
 
 $("save-png").onclick = async () => {
   $("save-png").disabled = true;

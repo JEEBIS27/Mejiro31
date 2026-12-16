@@ -9,10 +9,10 @@
       content="Mejiro31のキーマップ・入力設定・ファームウェア。"
     />
     <title>Mejiro31</title>
-    <link rel="stylesheet" href="./style.css?v=20261210-studio-sync" />
+    <link rel="stylesheet" href="./style.css?v=20261217-rmk-release" />
     <link rel="stylesheet" href="./prism.css?v=20261210-firmware-settings" />
-    <script type="module" src="./ui.js?v=20261211-conversion-keys"></script>
-    <script type="module" src="./app.js?v=20261211-conversion-keys"></script>
+    <script type="module" src="./ui.js?v=20261217-rmk-release"></script>
+    <script type="module" src="./app.js?v=20261217-rmk-release"></script>
   </head>
   <body>
     <aside class="sidebar" aria-label="Mejiro31">
@@ -710,7 +710,7 @@
         >
           <div class="settings-card">
             <div class="card-heading">
-              <h2>UF2 ダウンロード</h2>
+              <h2>RMKファームウェア</h2>
               <a
                 href="#guide"
                 class="button icon-button"
@@ -726,7 +726,7 @@
                   <option value="en">英語 — 記号キーを優先</option>
                 </select></label
               >
-              <p class="fine" id="release-status" role="status">Vial対応リリースを確認中…</p>
+              <p class="fine" id="release-status" role="status">ファームウェアを確認中…</p>
               <div class="download-actions">
                 <button
                   id="download" disabled
@@ -736,25 +736,30 @@
                 >
                   UF2をダウンロード <span>↓</span></button
                 ><a
-                  href="https://github.com/JEEBIS27/Mejiro31/releases"
+                  href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases/latest"
                   target="_blank"
                   rel="noopener"
                   >リリース ↗</a
                 >
               </div>
               <p class="fine">
-                配布UF2の初期配列はQWERTYです。代替配列は書き込み後、このサイトの設定から選択して保存できます。
+                書き込む前に、キーマップと辞書をJSONに書き出してください。
               </p>
             </div>
           </div>
-          <div class="settings-card firmware-preview">
-            <h2>RMKファームウェア（試験版）</h2>
-            <p>実機検証向けです。書き込む前に、現在のキーマップと辞書を設定スタジオからJSONに書き出してください。</p>
-            <p>対応するRMKファームウェアは、このスタジオに接続して設定できます。</p>
+          <div class="settings-card">
+            <h2>過去のファームウェア</h2>
+            <div class="download-options" id="firmware-archive-controls" hidden>
+              <label>バージョン<select id="archive-version" name="archive-version"></select></label>
+              <label>ファイル<select id="archive-file" name="archive-file"></select></label>
+              <div class="download-actions">
+                <a id="archive-download" class="button">選択したUF2をダウンロード</a>
+              </div>
+            </div>
+            <p id="archive-status" class="fine" role="status"></p>
             <div class="download-actions">
-              <a class="button" data-japanese-download href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases/download/v0.0.1/mejiro31-rmk.uf2">試験版 v0.0.1 JPのUF2</a>
-              <a class="button" href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases/download/v0.0.1/mejiro31-rmk-en.uf2">試験版 v0.0.1 ENのUF2</a>
-              <a data-japanese-download href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases/tag/v0.0.1">v0.0.1の詳細</a>
+              <a href="https://github.com/JEEBIS27/Mejiro31/releases">QMKのリリース一覧</a>
+              <a href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases">RMKのリリース一覧</a>
             </div>
           </div>
         </section>

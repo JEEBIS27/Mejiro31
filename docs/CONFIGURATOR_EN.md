@@ -27,9 +27,9 @@ The Input test page shows key events received by the browser and uses OS-specifi
 
 Choose automatic, light, or dark appearance under **Site settings → Appearance**.
 
-## RMK firmware preview
+## RMK firmware
 
-Download the preview UF2 from **RMK firmware preview** for hardware testing. Export a JSON backup before flashing. Connect supported RMK preview firmware to this Configurator to edit its settings. Under **Keyboard settings**, choose the operating system for shortcuts independently of the JIS or US layout. You can use the OS detected by your browser. The supported media keys are mute, volume up and down, previous and next track, play/pause, and brightness up and down.
+Download the current RMK UF2 from the **Firmware** page. Under **Previous firmware versions**, you can select earlier QMK or RMK files. Export a JSON backup before flashing. Connect the keyboard to edit its settings. Under **Keyboard settings**, choose the operating system for shortcuts independently of the JIS or US layout. You can use the OS detected by your browser. The supported media keys are mute, volume up and down, previous and next track, play/pause, and brightness up and down.
 
 On the Japanese profile, the built-in Mejiro engine can repeat a stroke when you tap it twice and hold the second press. Repeat defaults to off, with a 200 ms delay and a 30 ms interval. Configure external Plover repeat on the host.
 

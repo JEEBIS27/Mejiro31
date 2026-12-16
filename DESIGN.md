@@ -24,4 +24,6 @@ Identify a dictionary entry by both its rule kind and its stroke. Show the curre
 
 ## Firmware compatibility
 
+Offer the current RMK release first on the Firmware page. Put earlier QMK and RMK releases in a separate section with version and file selectors and links to the release archives.
+
 Use the same connect, unlock, and save actions for Vial and RMK. Use the connected firmware's capabilities to disable settings it cannot apply.

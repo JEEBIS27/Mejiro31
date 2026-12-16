@@ -455,29 +455,25 @@ progress {
 }
 .download-options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
 }
 .download-actions {
   grid-column: 1/-1;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 20px;
 }
 .download-actions a {
   font-size: 12px;
   color: var(--muted);
 }
-.firmware-preview {
-  display: grid;
-  gap: 12px;
+#archive-file {
+  width: 100%;
 }
-.firmware-preview .download-actions {
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.firmware-preview .download-actions a {
-  color: var(--ink);
+#firmware-archive-controls {
+  margin-block: 12px;
 }
 #release-status {
   grid-column: 1/-1;

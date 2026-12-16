@@ -1,15 +1,18 @@
 {
-  "format": "mejiro31-firmware-v1",
+  "format": "mejiro31-firmware-v2",
+  "repository": "Mejiro31-Firmware",
+  "version": "v0.1.1",
+  "revision": "ce276c524135ce41c359257ba6c6ca816e1e4aae",
   "assets": [
     {
-      "filename": "mejiro31_en.uf2",
-      "size": 737792,
-      "sha256": "aea5e12366a4627a98e180ebdfa1855b3055fecaafd4c785aefbbf7f0d7a5d80"
+      "filename": "mejiro31_jp.uf2",
+      "size": 621056,
+      "sha256": "80304843339930f3b593f6a89f98efd42a5cbda4524be402c66bdba86d632d9f"
     },
     {
-      "filename": "mejiro31_jp.uf2",
-      "size": 737792,
-      "sha256": "9c82be351f563e904a789a4e76abaaa47573c9bf4d32b19c3fc0d19a1483fbf7"
+      "filename": "mejiro31_en.uf2",
+      "size": 620544,
+      "sha256": "073320c851d63ad065c4670e707e4eb26294f942f8d8711edc9eac4a7f24fbb3"
     }
   ]
 }

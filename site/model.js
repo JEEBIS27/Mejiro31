@@ -219,6 +219,7 @@ export function selectBundledFirmware(manifest, profile, layout = "qwerty") {
     ...asset,
     url: `./firmware/${filename}`,
     tag: rmk || manifest.preview ? "試作ファームウェア" : "サイト同梱版",
+    ...(rmk && /^v\d+\.\d+\.\d+$/.test(manifest.version) ? { version: manifest.version } : {}),
     bundled: true,
   };
 }
