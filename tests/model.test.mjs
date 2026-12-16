@@ -240,3 +240,82 @@ test("English site presets inherit Japanese-specific actions and keep Plover acc
   assert.notEqual(data.defaults.en[2][0], 1);
   assert.deepEqual(sitePreset(data, "jp"), data.defaults.jp);
 });
+
+test("repeat settings survive Studio JSON and legacy backups use the repeat defaults on RMK", async () => {
+  const { encodeProfile, decodeProfile } = await import("../site/rmk-profile.js");
+  const defaults = { enabled: false, delay: 200, interval: 30 };
+  const original = makeBackup("jp", { flags: 6, en: 1, jp: 0 }, data.defaults.jp);
+  function roundTrip(backup) {
+    const parsed = validateBackup(JSON.parse(JSON.stringify(backup)), data);
+    return decodeProfile(encodeProfile(parsed, data), data);
+  }
+  assert.deepEqual(roundTrip(original).settings.repeat, defaults);
+  for (const [delay, interval] of [[1, 1], [5000, 1000]]) {
+    const repeat = { enabled: true, delay, interval };
+    const backup = makeBackup("jp", { ...original.settings, repeat }, original.keymap);
+    assert.deepEqual(roundTrip(backup).settings.repeat, repeat);
+  }
+  for (const invalid of [{ delay: 0 }, { delay: 5001 }, { interval: 0 }, { interval: 1001 }, { enabled: 1 }]) {
+    const backup = clone(original);
+    backup.settings.repeat = { ...defaults, ...invalid };
+    assert.throws(() => roundTrip(backup), /リピート/);
+  }
+});
+
+test("old profiles and all host modes round-trip independently of repeat", async () => {
+  const { encodeProfile, decodeProfile } = await import("../site/rmk-profile.js");
+  const profile = makeBackup("en", { flags: 2, en: 0, jp: 0 }, data.defaults.en);
+  for (const hostMode of [undefined, "default", "standard", "mac"]) {
+    for (const enabled of [true, false]) {
+      profile.settings.hostMode = hostMode;
+      profile.settings.repeat = { enabled, delay: 200, interval: 30 };
+      const bytes = encodeProfile(profile, data);
+      const settings = decodeProfile(bytes, data).settings;
+      assert.equal(settings.hostMode ?? "default", hostMode ?? "default");
+      assert.equal(settings.repeat.enabled, enabled);
+      bytes[10] = 6;
+      assert.throws(() => decodeProfile(bytes, data));
+    }
+  }
+  profile.settings.hostMode = "auto";
+  assert.throws(() => encodeProfile(profile, data), /設定値がこのファームウェアに対応していません/);
+});
+
+test("RMK preserves held stroke depth and existing flags in the same profile", async () => {
+  const { encodeProfile, decodeProfile } = await import("../site/rmk-profile.js");
+  const original = makeBackup("jp", { flags: 7, en: 1, jp: 0 }, data.defaults.jp);
+  const legacy = encodeProfile(original, data);
+  assert.equal(legacy[0], 7);
+  for (const depth of [0, 2, 7]) {
+    const backup = makeBackup("jp", { ...original.settings, strokeDelay: depth }, original.keymap);
+    const image = encodeProfile(validateBackup(backup, data), data);
+    assert.equal(image[0], 7 | (depth << 3));
+    assert.deepEqual(image.subarray(1), legacy.subarray(1));
+    const settings = decodeProfile(image, data).settings;
+    assert.equal(settings.flags, 7);
+    assert.equal(settings.strokeDelay ?? 0, depth);
+  }
+  assert.throws(() => encodeProfile({
+    ...original, settings: { ...original.settings, strokeDelay: 8 },
+  }, data));
+});
+
+test("RMK release symbols round-trip without changing First Up or stroke delay", async () => {
+  const { encodeProfile, decodeProfile } = await import("../site/rmk-profile.js");
+  for (const firstUp of [false, true]) {
+    const settings = {
+      flags: 7, en: 1, jp: 0, firstUp, strokeDelay: 1, strokeReleaseSymbols: 10,
+      shortcutHome: "native", conversionKeys: true,
+    };
+    const profile = validateBackup(makeBackup("jp", settings, data.defaults.jp), data);
+    const image = encodeProfile(profile, data);
+    const actual = decodeProfile(image, data).settings;
+    assert.equal(actual.firstUp, firstUp);
+    assert.equal(actual.strokeDelay, 1);
+    assert.equal(actual.strokeReleaseSymbols, 10);
+    assert.equal(actual.shortcutHome, "native");
+    assert.equal(actual.conversionKeys, true);
+    image[3] |= 0x60; // Shortcut mode 3 is reserved.
+    assert.throws(() => decodeProfile(image, data));
+  }
+});

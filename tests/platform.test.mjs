@@ -9,7 +9,7 @@ import { captureKey } from "../site/key-capture.js";
 
 test("browser detection uses the available OS family and leaves unknown hosts unset", () => {
   for (const [nav, expected] of [
-    [{ userAgentData: { platform: "Windows" }, platform: "MacIntel" }, "windows"],
+    [{ userAgentData: { platform: "Windows" }, platform: "MacIntel", userAgent: "Macintosh" }, "windows"],
     [{ userAgentData: { platform: "iOS" } }, "mac"], [{ platform: "MacIntel" }, "mac"], [{ platform: "iPad" }, "mac"],
     [{ platform: "Win32" }, "windows"], [{ platform: "Linux x86_64" }, "linux"],
     [{ platform: "Linux arm", userAgent: "Android" }, "standard"],

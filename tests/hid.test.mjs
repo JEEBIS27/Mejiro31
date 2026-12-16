@@ -615,3 +615,30 @@ test("stroke delay is written and read back, and legacy boards reject changes", 
   await assert.rejects(legacy.save(old.keymap, old.keymap, {...oldSettings, strokeDelay: 2}), /対応ファームウェア/);
   assert.ok(!old.sent.some(bytes => bytes[0] === 0xfa && bytes[1] === 1 && bytes[2] === 1));
 });
+
+test("legacy QMK rejects RMK-only repeat options before writing any key", async () => {
+  const device = new Device();
+  const client = new MejiroHID(device, data);
+  const settings = await client.identify();
+  device.locked = false;
+  const old = await client.readConfiguration(settings);
+  const edited = clone(old);
+  edited.keymap[0][1] = 63;
+  edited.settings.repeat = { enabled: true, delay: 200, interval: 30 };
+  await assert.rejects(client.saveConfiguration(old, edited), /リピート/);
+  assert.equal(device.sent.filter(packet => packet[0] === 5).length, 0);
+  delete edited.settings.repeat;
+  assert.deepEqual(await client.saveConfiguration(old, edited), edited);
+  await client.close();
+});
+
+test("a disabled verb has no inflection row and can be saved and restored", async () => {
+  const device = new Device();
+  device.locked = false;
+  const client = new MejiroHID(device, data);
+  const rule = { kind: 4, key: "KA-", hidden: true, value: "", row: "", context: 0 };
+  assert.deepEqual(await client.saveRules([], [rule]), [rule]);
+  assert.deepEqual(await client.readRules(), [rule]);
+  assert.deepEqual(await client.saveRules([rule], []), []);
+  await client.close();
+});

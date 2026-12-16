@@ -23,6 +23,18 @@ Firmware source revisions are pinned in `firmware/sources.json`. The data genera
 
 Reverse lookup uses the shared Rust engine compiled to WebAssembly. Grammar-aware lookup loads the parser and dictionary in a worker and falls back to simple lookup after 12 seconds. Run `just build-reverse` to rebuild the WebAssembly after updating the engine. Run `python3 scripts/generate-dictionary.py` to regenerate the dictionary index from its pinned source.
 
+## Test the RMK preview on hardware
+
+Use the JP and EN UF2 files matching the committed `SHA256SUMS` in Mejiro31-Firmware. The script creates a preview under `.build/` and leaves `site/firmware/` unchanged.
+
+```sh
+preview=$(python3 scripts/stage-update.py ../Mejiro31-Firmware)
+MEJIRO31_TEST_SITE="$preview" npm test
+python3 -m http.server 4174 --bind 127.0.0.1 --directory "$preview"
+```
+
+The staging script verifies the artifacts and records the source commit and each UF2 checksum. Test both profiles on hardware before publishing. Record the board, OS, browser, profile, commit, and checksums. Verify boot and WebHID connection, all 31 keys, two-key input, Eisu and Kana output with the conversion-key setting on and off, IME and Plover, backup restoration, and settings persistence after reconnecting.
+
 ## Publish the Configurator and firmware
 
 The Pages workflow tests and publishes the site from main. The firmware workflow builds the Japanese and English QWERTY profiles. A tag starting with vial-v publishes a GitHub Release when both profile builds succeed.

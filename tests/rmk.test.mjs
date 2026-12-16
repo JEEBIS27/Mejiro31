@@ -140,13 +140,14 @@ test("Vial rejects non-default RMK options before sending a write", async () => 
 
 test("RMK choices filter only unimplemented media and system usages", () => {
   const implemented = [0xa8, 0xa9, 0xaa, 0xab, 0xac, 0xae, 0xbd, 0xbe];
+  const rmk = keyChoices(data, String, { rmk: true }).map(choice => choice.value);
+  const qmk = keyChoices(data, String).map(choice => choice.value);
   for (let usage = 0xa5; usage <= 0xc2; usage++) {
     assert.equal(rmkAssignableCode(usage), implemented.includes(usage));
     assert.equal(rmkAssignableCode(0x100 | usage), implemented.includes(usage));
+    assert.equal(rmk.includes(usage), implemented.includes(usage));
+    assert.ok(qmk.includes(usage));
   }
-  const codes = keyChoices(data, String, { rmk: true }).map(choice => choice.value);
-  assert.ok(codes.includes(0xa9));
-  assert.ok(!codes.includes(0xa5));
 });
 
 test("RMK preview downloads recognize only the recorded firmware repository and revision", () => {

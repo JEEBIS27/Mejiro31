@@ -3,7 +3,7 @@ export function detectPlatform(nav) {
   const hint = nav?.userAgentData?.platform;
   const reported = hint || nav?.platform || "";
   const ua = hint ? "" : nav?.userAgent || "";
-  if (/mac|ios|ipad|iphone|ipod/i.test(reported) || /Macintosh|iPad|iPhone|iPod/.test(nav?.userAgent || ""))
+  if (/mac|ios|ipad|iphone|ipod/i.test(reported) || /Macintosh|iPad|iPhone|iPod/.test(ua))
     return { label: "Apple", legends: "mac", mode: "mac" };
   if (/^win/i.test(reported) || /Windows NT/.test(ua))
     return { label: "Windows", legends: "windows", mode: "standard" };
