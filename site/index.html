@@ -9,10 +9,10 @@
       content="Mejiro31のキーマップ・入力設定・ファームウェア。"
     />
     <title>Mejiro31</title>
-    <link rel="stylesheet" href="./style.css?v=20261217-rmk-release" />
-    <link rel="stylesheet" href="./prism.css?v=20261210-firmware-settings" />
-    <script type="module" src="./ui.js?v=20261217-rmk-release"></script>
-    <script type="module" src="./app.js?v=20261217-rmk-release"></script>
+    <link rel="stylesheet" href="./style.css?v=20261217-downloads" />
+    <link rel="stylesheet" href="./prism.css?v=20261217-downloads" />
+    <script type="module" src="./ui.js?v=20261217-downloads"></script>
+    <script type="module" src="./app.js?v=20261217-downloads"></script>
   </head>
   <body>
     <aside class="sidebar" aria-label="Mejiro31">
@@ -708,59 +708,40 @@
           aria-label="ファームウェア"
           hidden
         >
-          <div class="settings-card">
-            <div class="card-heading">
-              <h2>RMKファームウェア</h2>
-              <a
-                href="#guide"
-                class="button icon-button"
-                data-icon="help"
-                data-tip="書き込み方法"
-                aria-label="書き込み方法"
-              ></a>
-            </div>
-            <div class="download-options">
-              <label
-                >基本プロファイル<select id="download-profile">
-                  <option value="jp">日本語 — IME切り替えキーあり</option>
-                  <option value="en">英語 — 記号キーを優先</option>
-                </select></label
-              >
-              <p class="fine" id="release-status" role="status">ファームウェアを確認中…</p>
-              <div class="download-actions">
-                <button
-                  id="download" disabled
-                  aria-label="UF2をダウンロード"
-                  data-tip="選択したプロファイルのUF2をダウンロード"
-                  class="button dark"
-                >
-                  UF2をダウンロード <span>↓</span></button
-                ><a
-                  href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases/latest"
-                  target="_blank"
-                  rel="noopener"
-                  >リリース ↗</a
-                >
+          <div class="settings-card firmware-current">
+            <div class="firmware-heading">
+              <div>
+                <h2>RMK <span id="firmware-version"></span> <small id="firmware-current-label" hidden>最新版</small></h2>
+                <div class="firmware-meta">
+                  <span id="firmware-size"></span>
+                  <a id="firmware-notes" href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases/latest"
+                     target="_blank" rel="noopener" data-icon="external">更新内容</a>
+                </div>
               </div>
-              <p class="fine">
-                書き込む前に、キーマップと辞書をJSONに書き出してください。
-              </p>
+              <button id="download" class="button primary" data-icon="download" disabled>UF2をダウンロード</button>
             </div>
+            <p id="release-status" role="status">ファームウェアを確認中…</p>
+            <details class="firmware-guide">
+              <summary>書き込み方法</summary>
+              <ol>
+                <li>設定を引き継ぐ場合は、キーボードを接続し、キーマップ画面で設定をJSONに書き出します。</li>
+                <li>USBケーブルを抜き、基板のBOOTSELボタンを押しながら接続します。</li>
+                <li>「RPI-RP2」ドライブにダウンロードしたUF2をコピーすると、キーボードが再起動します。</li>
+              </ol>
+            </details>
           </div>
-          <div class="settings-card">
-            <h2>過去のファームウェア</h2>
-            <div class="download-options" id="firmware-archive-controls" hidden>
-              <label>バージョン<select id="archive-version" name="archive-version"></select></label>
-              <label>ファイル<select id="archive-file" name="archive-file"></select></label>
-              <div class="download-actions">
-                <a id="archive-download" class="button">選択したUF2をダウンロード</a>
+          <div class="firmware-history">
+            <div class="firmware-heading">
+              <h2>過去のバージョン</h2>
+              <div class="firmware-families" role="group" aria-label="ファームウェアの種類">
+                <button aria-pressed="true" aria-controls="firmware-list">QMK</button>
+                <button aria-pressed="false" aria-controls="firmware-list">RMK</button>
               </div>
             </div>
-            <p id="archive-status" class="fine" role="status"></p>
-            <div class="download-actions">
-              <a href="https://github.com/JEEBIS27/Mejiro31/releases">QMKのリリース一覧</a>
-              <a href="https://github.com/JEEBIS27/Mejiro31-Firmware/releases">RMKのリリース一覧</a>
-            </div>
+            <p id="archive-status" role="status"></p>
+            <div id="firmware-list"></div>
+            <a id="archive-source" href="https://github.com/JEEBIS27/Mejiro31/releases"
+               target="_blank" rel="noopener" data-icon="external"><span>QMKのリリース一覧</span></a>
           </div>
         </section>
         <section id="site-settings" data-panel="site-settings" aria-label="サイトの設定" hidden>

@@ -198,6 +198,25 @@ export function selectRelease(releases, profile, layout = "qwerty") {
   return { url: expected, filename, tag: release.tag_name, version: release.tag_name.replace(/^vial-/, ""), size: asset.size };
 }
 
+// Older releases use several naming schemes. Never substitute a different
+// language when the requested profile is missing or the name is unfamiliar.
+export function archivedFirmwareFile(family, name, profile) {
+  if (typeof name !== "string" || !["jp", "en"].includes(profile)) return null;
+  if (family === "RMK") {
+    if (profile === "en") return name === "mejiro31-rmk-en.uf2" ? { layout: null } : null;
+    if (name === "mejiro31-rmk.uf2") return { layout: null };
+    if (name === "mejiro31-rmk-all-up.uf2") return { layout: null, variant: "All Up" };
+    return null;
+  }
+  if (family !== "QMK") return null;
+  const match = /^(?:jeebis_)?mejiro31_(jp|en)(?:_([a-z0-9-]+))?\.uf2$/.exec(name);
+  if (match && match[1] === profile) return { layout: match[2]?.toUpperCase() ?? null };
+  // The original Japanese builds predate the English profile.
+  if (profile === "jp" && /^(?:jeebis_)?mejiro31_(default|via)\.uf2$/.test(name))
+    return { layout: null, variant: name.endsWith("_via.uf2") ? "VIA" : "標準" };
+  return null;
+}
+
 export function selectBundledFirmware(manifest, profile, layout = "qwerty") {
   const rmk = manifest?.format === "mejiro31-firmware-v2";
   if ((!rmk && manifest?.format !== "mejiro31-firmware-v1") || !Array.isArray(manifest.assets))

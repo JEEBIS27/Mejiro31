@@ -453,31 +453,6 @@ progress {
     }
   }
 }
-.download-options {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-}
-.download-actions {
-  grid-column: 1/-1;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-.download-actions a {
-  font-size: 12px;
-  color: var(--muted);
-}
-#archive-file {
-  width: 100%;
-}
-#firmware-archive-controls {
-  margin-block: 12px;
-}
-#release-status {
-  grid-column: 1/-1;
-}
 .card-heading {
   display: flex;
   align-items: flex-start;
@@ -911,8 +886,7 @@ dialog::backdrop {
   .settings-card {
     padding: 20px 16px;
   }
-  .settings-fields,
-  .download-options {
+  .settings-fields {
     grid-template-columns: 1fr;
   }
   .save-bar {

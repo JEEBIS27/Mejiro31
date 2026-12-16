@@ -42,19 +42,26 @@ const translations = new Map(`
 メニューを開く=Open menu
 サイドバーを閉じる=Close sidebar
 ページ内を検索=Search this page
-RMKファームウェア=RMK firmware
 ファームウェアを確認中…=Checking for firmware…
-書き込む前に、キーマップと辞書をJSONに書き出してください。=Export your keymap and dictionary as JSON before flashing.
-過去のファームウェア=Previous firmware versions
-バージョン=Version
-ファイル=File
-選択したUF2をダウンロード=Download selected UF2
-QMKのリリース一覧=QMK releases
-RMKのリリース一覧=RMK releases
-過去のバージョンを確認中…=Checking previous versions…
-バージョン一覧は、下のリリース一覧からも確認できます。=You can also find firmware versions on the release pages below.
-実機検証向けです。書き込む前に、現在のキーマップと辞書を設定スタジオからJSONに書き出してください。=For hardware testing. Export your current keymap and dictionary as JSON before flashing.
-試験版 v0.0.1 ENのUF2=Download preview UF2 v0.0.1
+更新内容=Release notes
+ダウンロード=Download
+最新版=Latest
+設定を引き継ぐ場合は、キーボードを接続し、キーマップ画面で設定をJSONに書き出します。=To keep your settings, connect the keyboard and export a JSON backup from Keymap.
+USBケーブルを抜き、基板のBOOTSELボタンを押しながら接続します。=Unplug the USB cable. Reconnect it while holding BOOTSEL on the board.
+「RPI-RP2」ドライブにダウンロードしたUF2をコピーすると、キーボードが再起動します。=Copy the downloaded UF2 to the RPI-RP2 drive. The keyboard will restart.
+過去のバージョン=Previous versions
+ファームウェアの種類=Firmware type
+QMKのリリース一覧=QMK releases on GitHub
+RMKのリリース一覧=RMK releases on GitHub
+過去のバージョンを確認中…=Loading previous versions…
+一覧を取得できませんでした。下のリンクからGitHubで確認できます。=Could not load previous versions. Use the GitHub link below.
+過去のバージョンはありません。=No previous versions available.
+さらに古いバージョン=Older versions
+配列を選ぶ=Choose layout
+試験版=Pre-release
+標準=Default
+UF2を確認できませんでした。「更新内容」からダウンロードできます。=Could not load the UF2. Download it from Release notes.
+UF2を確認中…=Verifying UF2…
 サイト同梱版（バージョン未確認）=Bundled firmware (version unverified)
 ショートカットの互換設定=Shortcut compatibility
 Home／Endの動作=Home and End behavior
@@ -295,14 +302,10 @@ export function localizePage(doc) {
     "Configure your Mejiro31 keymap and download firmware.";
   doc.querySelector('[data-view="mejiro"]').hidden = true;
   doc.querySelector("#japanese-layout").closest("label").hidden = true;
-  for (const id of ["edit-profile", "download-profile"]) {
-    const select = doc.getElementById(id);
-    select.closest("label").hidden = true;
-    select.querySelector('[value="jp"]')?.remove();
-    select.value = "en";
-  }
-  doc.querySelector("#firmware .download-actions a").hidden = true;
-  for (const link of doc.querySelectorAll("[data-japanese-download]")) link.hidden = true;
+  const profile = doc.getElementById("edit-profile");
+  profile.closest("label").hidden = true;
+  profile.querySelector('[value="jp"]')?.remove();
+  profile.value = "en";
   const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;

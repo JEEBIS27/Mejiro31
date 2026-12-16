@@ -1,7 +1,8 @@
+import { initFirmwareDownloads } from "./firmware-downloads.js?v=20261217-downloads";
 import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
 import { detectPlatform, legendPlatform } from "./platform.js?v=20261126-prism";
-import { english, t } from "./locale.js?v=20261217-rmk-release";
+import { english, t } from "./locale.js?v=20261217-downloads";
 import { reverseLookup } from "./reverse.js?v=20261126-lexical";
 import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
@@ -16,7 +17,7 @@ import {
 import { createKeyIcon } from "./key-icons.js?v=20261127-layout-icon";
 import { downloadKeymapPNG } from "./keymap-image.js?v=20261127-layout-icon";
 import { keyDescription, keyName, macKeySymbol, stenoKeyLegend } from "./key-names.js?v=20261210-studio-sync";
-import { setIcon } from "./ui.js?v=20261217-rmk-release";
+import { setIcon } from "./ui.js?v=20261217-downloads";
 import {
   keyChoices,
   searchChoices,
@@ -32,7 +33,6 @@ import {
   validateBackup,
   changes,
   sitePreset,
-  selectBundledFirmware,
   supportedCode,
   rmkAssignableCode,
 } from "./model.js?v=20261217-rmk-release";
@@ -82,7 +82,6 @@ const state = {
   saving: false,
   unlocked: false,
   autoSave: false,
-  firmwareManifest: null,
   unlockController: null,
   modified: false,
 };
@@ -1849,64 +1848,6 @@ window.addEventListener("beforeunload", (e) => {
     e.returnValue = "";
   }
 });
-function selectedFirmware() {
-  const profile = english ? "en" : $("download-profile").value;
-  const bundle = state.firmwareManifest;
-  return bundle?.format === "mejiro31-firmware-v2" ? selectBundledFirmware(bundle, profile) : null;
-}
-function updateDownload() {
-  try {
-    const asset = selectedFirmware();
-    $("download").disabled = !asset;
-    $("release-status").textContent = asset
-      ? `${asset.version ?? t(asset.tag === "試作ファームウェア" ? asset.tag : "サイト同梱版（バージョン未確認）")} · ${asset.filename} · ${Math.round(asset.size / 1024)} KB`
-      : t("このプロファイルのUF2はまだ用意されていません。配布UF2はQWERTYです。代替配列は書き込み後、このサイトの設定から変更できます。");
-  } catch (e) {
-    $("download").disabled = true;
-    $("release-status").textContent = e.message;
-  }
-}
-$("download-profile").onchange = updateDownload;
-$("download").onclick = async () => {
-  $("download").disabled = true;
-  try {
-    const asset = selectedFirmware();
-    if (!asset) throw Error(t("この組み合わせのUF2はまだ用意されていません。"));
-    let url = asset.url;
-    if (asset.bundled) {
-      const response = await fetch(asset.url, { cache: "no-store" });
-      if (!response.ok)
-        throw Error(
-          t("UF2を取得できませんでした。再読み込みしてお試しください。"),
-        );
-      const bytes = await response.arrayBuffer();
-      const digest = [
-        ...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-      ]
-        .map((x) => x.toString(16).padStart(2, "0"))
-        .join("");
-      if (bytes.byteLength !== asset.size || digest !== asset.sha256)
-        throw Error(
-          t("UF2の検証に失敗しました。書き込まず、ファイルを再配置してください。"),
-        );
-      url = URL.createObjectURL(
-        new Blob([bytes], { type: "application/octet-stream" }),
-      );
-    }
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = asset.filename;
-    a.click();
-    if (asset.bundled) setTimeout(() => URL.revokeObjectURL(url), 1000);
-    status(
-      english ? `Downloaded ${asset.filename}. Connect while holding BOOTSEL and copy the file to the RPI-RP2 drive.` : `ダウンロードしました: ${asset.filename}。BOOTSELを押しながら接続し、RPI-RP2へコピーしてください。`,
-    );
-  } catch (e) {
-    status(e.message, "error");
-  } finally {
-    updateDownload();
-  }
-};
 render();
 status(
   navigator.hid
@@ -1914,7 +1855,6 @@ status(
     : t("本体への接続にはWebHID対応のChrome／Edgeを使用してください。"),
   navigator.hid ? "" : "notice",
 );
-$("download").disabled = true;
 const keyboardSurface = document.querySelector(".board-scroll");
 let keyboardColor = "black";
 try {
@@ -1939,59 +1879,7 @@ for (const input of document.querySelectorAll('input[name="keyboard-color"]')) {
   });
 }
 
-const archive = [];
-function showArchiveFile() {
-  const release = archive[$("archive-version").value];
-  const asset = release?.files[$("archive-file").value];
-  if (asset) $("archive-download").href = asset.url;
-}
-function showArchiveRelease() {
-  const release = archive[$("archive-version").value];
-  $("archive-file").replaceChildren(...release.files.map((asset, index) => new Option(asset.name, index)));
-  showArchiveFile();
-}
-$("archive-version").onchange = showArchiveRelease;
-$("archive-file").onchange = showArchiveFile;
-
-async function loadArchive() {
-  $("archive-status").textContent = t("過去のバージョンを確認中…");
-  const sources = [["QMK", "Mejiro31"], ["RMK", "Mejiro31-Firmware"]];
-  const results = await Promise.allSettled(sources.map(async ([family, repository]) => {
-    const response = await fetch(`https://api.github.com/repos/JEEBIS27/${repository}/releases?per_page=100`);
-    if (!response.ok) throw Error(response.status);
-    const releases = await response.json();
-    return releases.flatMap(release => {
-      if (release.draft || !Array.isArray(release.assets) ||
-          !/^[a-zA-Z0-9._-]+$/.test(release.tag_name) ||
-          (family === "RMK" && release.tag_name === state.firmwareManifest?.version)) return [];
-      const base = `https://github.com/JEEBIS27/${repository}/releases/download/${release.tag_name}/`;
-      const files = release.assets.flatMap(asset => {
-        if (!/^[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.uf2$/i.test(asset.name) ||
-            asset.browser_download_url !== base + asset.name) return [];
-        return [{ name: asset.name, url: asset.browser_download_url }];
-      });
-      return files.length ? [{ label: `${family} ${release.tag_name}`, files }] : [];
-    });
-  }));
-  archive.push(...results.flatMap(result => result.status === "fulfilled" ? result.value : []));
-  if (archive.length) {
-    $("archive-version").replaceChildren(...archive.map((release, index) => new Option(release.label, index)));
-    showArchiveRelease();
-    $("firmware-archive-controls").hidden = false;
-  }
-  $("archive-status").textContent = archive.length && results.every(result => result.status === "fulfilled")
-    ? "" : t("バージョン一覧は、下のリリース一覧からも確認できます。");
-}
-
-try {
-  const result = await fetch("./firmware/manifest.json", { cache: "no-store" });
-  if (result.ok) state.firmwareManifest = await result.json();
-} catch {
-  // The release links remain available when the bundled manifest cannot be fetched.
-} finally {
-  updateDownload();
-  void loadArchive();
-}
+initFirmwareDownloads();
 
 $("save-png").onclick = async () => {
   $("save-png").disabled = true;

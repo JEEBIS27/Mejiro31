@@ -5,7 +5,7 @@
 ## Update the firmware
 
 1. Export a JSON backup if you have saved settings.
-2. Open the [Firmware page](https://jeebis27.github.io/Mejiro31/?lang=en#firmware) and select **Download UF2**. The download starts with the QWERTY layout.
+2. Open the [Firmware page](https://jeebis27.github.io/Mejiro31/?lang=en#firmware) and select **Download UF2** for the English firmware. The download starts with the QWERTY layout.
 3. Hold the PCB's BOOT button while connecting it by USB. Copy the UF2 to the RPI-RP2 drive.
 4. Reconnect the keyboard in normal mode.
 
@@ -29,7 +29,7 @@ Choose automatic, light, or dark appearance under **Site settings → Appearance
 
 ## RMK firmware
 
-Download the current RMK UF2 from the **Firmware** page. Under **Previous firmware versions**, you can select earlier QMK or RMK files. Export a JSON backup before flashing. Connect the keyboard to edit its settings. Under **Keyboard settings**, choose the operating system for shortcuts independently of the JIS or US layout. You can use the OS detected by your browser. The supported media keys are mute, volume up and down, previous and next track, play/pause, and brightness up and down.
+Download the current RMK UF2 from the **Firmware** page. Under **Previous versions**, choose QMK or RMK and select **Download** next to the version you need. For older releases, open **Choose layout** first. Export a JSON backup before flashing. Connect the keyboard to edit its settings. Under **Keyboard settings**, choose the operating system for shortcuts independently of the JIS or US layout. You can use the OS detected by your browser. The supported media keys are mute, volume up and down, previous and next track, play/pause, and brightness up and down.
 
 On the Japanese profile, the built-in Mejiro engine can repeat a stroke when you tap it twice and hold the second press. Repeat defaults to off, with a 200 ms delay and a 30 ms interval. Configure external Plover repeat on the host.
 
