@@ -25,6 +25,10 @@ jobs:
         with:
           node-version: "22"
       - run: npm test
+      - name: Verify RMK tag, package version and release downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check-rmk-release.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -35,6 +35,12 @@ python3 -m http.server 4174 --bind 127.0.0.1 --directory "$preview"
 
 The staging script verifies the artifacts and records the source commit and each UF2 checksum. Test both profiles on hardware before publishing. Record the board, OS, browser, profile, commit, and checksums. Verify boot and WebHID connection, all 31 keys, two-key input, Eisu and Kana output with the conversion-key setting on and off, IME and Plover, backup restoration, and settings persistence after reconnecting.
 
+## Verify an RMK release
+
+After pushing the tag and staging the Studio bundle, run `python3 scripts/check-rmk-release.py --candidate v0.1.1` with the proposed tag. It checks the tagged commit, Cargo package and lockfile versions, and both Studio images against the firmware checksums.
+
+After publication, run `python3 scripts/check-rmk-release.py` to verify the stable release name, tag, and GitHub asset hashes as well. Pages runs this check before deployment. Local checks require Python 3.11 or newer and an authenticated GitHub CLI.
+
 ## Publish the Configurator and firmware
 
 The Pages workflow tests and publishes the site from main. The firmware workflow builds the Japanese and English QWERTY profiles. A tag starting with vial-v publishes a GitHub Release when both profile builds succeed.

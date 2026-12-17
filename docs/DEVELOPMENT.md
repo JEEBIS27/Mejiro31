@@ -75,6 +75,12 @@ python3 -m http.server 4174 --bind 127.0.0.1 --directory "$preview"
 - 実際のIMEとPloverで速記モードを往復し、First Up／All Up、リピート、モードを抜けた後のキー解放を確認する。
 - バックアップを復元し、キー・Tap/Hold・辞書・OS設定をスタジオで保存する。USBを抜き差しして、設定の読み戻しと実際の入力を確認する。
 
+## RMK正式版の照合
+
+タグを作成し、スタジオの同梱UF2と `site/firmware/manifest.json` を準備したら、公開予定のタグを指定して `python3 scripts/check-rmk-release.py --candidate v0.1.1` を実行します。タグのコミット、Cargo.toml、Cargo.lock、SHA256SUMSをGitHubから取得し、バージョンとJP・ENの配布ファイルを照合します。
+
+公開後は `python3 scripts/check-rmk-release.py` でGitHubの正式リリース名、タグ、全配布ファイルのハッシュも確認します。Pagesも公開前にこの照合を実行します。ローカルでの実行にはPython 3.11以降と認証済みのGitHub CLIが必要です。
+
 ## 自動配布
 
 ### サイト

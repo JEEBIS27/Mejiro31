@@ -1,8 +1,8 @@
 {
   "format": "mejiro31-firmware-v2",
   "repository": "Mejiro31-Firmware",
-  "version": "v0.1.0",
-  "revision": "30a163d5f9420dc51dd3789c2f97d8fc86522839",
+  "version": "v0.1.1",
+  "revision": "ce276c524135ce41c359257ba6c6ca816e1e4aae",
   "assets": [
     {
       "filename": "mejiro31_jp.uf2",
