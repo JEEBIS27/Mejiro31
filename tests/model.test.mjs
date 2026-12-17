@@ -7,7 +7,7 @@ import {
   changes,
   clone,
   selectRelease,
-  archivedFirmwareFile,
+  archivedQmkFile,
   sitePreset,
   supportedCode,
   storageAddress,
@@ -90,21 +90,22 @@ test("diffs preserve exact Tap/Hold layers and virtual coordinates", () => {
   ]);
 });
 test("the archive offers only firmware for the Studio language, including legacy layouts", () => {
-  for (const [family, name, profile, expected] of [
-    ["RMK", "mejiro31-rmk.uf2", "jp", { layout: null }],
-    ["RMK", "mejiro31-rmk-en.uf2", "en", { layout: null }],
-    ["RMK", "mejiro31-rmk-all-up.uf2", "jp", { layout: null, variant: "All Up" }],
-    ["QMK", "mejiro31_jp.uf2", "jp", { layout: null }],
-    ["QMK", "mejiro31_en.uf2", "en", { layout: null }],
-    ["QMK", "mejiro31_jp_eucalyn-biacco.uf2", "jp", { layout: "EUCALYN-BIACCO" }],
-    ["QMK", "jeebis_mejiro31_en_qwerty.uf2", "en", { layout: "QWERTY" }],
-    ["QMK", "jeebis_mejiro31_via.uf2", "jp", { layout: null, variant: "VIA" }],
+  for (const [name, profile, expected] of [
+    ["mejiro31_jp.uf2", "jp", { layout: null }],
+    ["mejiro31_en.uf2", "en", { layout: null }],
+    ["mejiro31_jp_eucalyn-biacco.uf2", "jp", { layout: "EUCALYN-BIACCO" }],
+    ["jeebis_mejiro31_en_qwerty.uf2", "en", { layout: "QWERTY" }],
+    ["jeebis_mejiro31_via.uf2", "jp", { layout: null, variant: "VIA" }],
   ]) {
-    assert.deepEqual(archivedFirmwareFile(family, name, profile), expected);
-    assert.equal(archivedFirmwareFile(family, name, profile === "jp" ? "en" : "jp"), null);
+    assert.deepEqual(archivedQmkFile(name, profile), expected);
+    assert.equal(archivedQmkFile(name, profile === "jp" ? "en" : "jp"), null);
+  }
+  for (const name of ["mejiro31-rmk.uf2", "mejiro31-rmk-en.uf2", "mejiro31-rmk-all-up.uf2"]) {
+    assert.equal(archivedQmkFile(name, "jp"), null);
+    assert.equal(archivedQmkFile(name, "en"), null);
   }
   for (const name of ["unknown.uf2", "../mejiro31_jp.uf2", "mejiro31_jp.uf2.sha256"])
-    assert.equal(archivedFirmwareFile("QMK", name, "jp"), null);
+    assert.equal(archivedQmkFile(name, "jp"), null);
 });
 
 test("downloads use the newest full Vial release, never old firmware or a foreign host", () => {

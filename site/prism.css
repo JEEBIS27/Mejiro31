@@ -523,29 +523,7 @@ button:disabled:not([aria-busy="true"]) { display: none; }
 .firmware-guide ol { margin: 6px 0 10px; padding-inline-start: 1.6em; }
 .firmware-guide li + li { margin-top: 6px; }
 .firmware-history { margin-top: 32px; }
-.firmware-history .firmware-heading { margin-bottom: 12px; }
-.firmware-families {
-  display: flex;
-  background: var(--hover);
-  border-radius: 12px;
-  padding: 3px;
-}
-.firmware-families button {
-  border: 1px solid transparent;
-  background: transparent;
-  border-radius: 9px;
-  min-height: 36px;
-  padding-inline: 18px;
-  color: var(--muted);
-  font-weight: 600;
-}
-.firmware-families button[aria-pressed="true"] {
-  background: var(--paper);
-  border-color: var(--line);
-  color: var(--ink);
-}
-.firmware-families button:hover { color: var(--green); }
-.firmware-families button:active { background: var(--pressed); }
+.firmware-history h2 { padding-bottom: 12px; }
 .firmware-release {
   padding-block: 10px;
   border-bottom: 1px solid var(--line);
@@ -584,7 +562,6 @@ button:disabled:not([aria-busy="true"]) { display: none; }
   .firmware-current .firmware-heading { display: grid; grid-template-columns: minmax(0, 1fr); }
   .firmware-meta { justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 13px; }
   .firmware-history { margin-top: 22px; }
-  .firmware-families button { padding-inline: 12px; }
   .firmware-release-heading { gap: 4px 8px; }
   .firmware-release-heading time { font-size: 12px; }
   .firmware-release, .firmware-variant, .firmware-files { gap: 0 10px; }

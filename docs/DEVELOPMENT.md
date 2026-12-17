@@ -55,7 +55,7 @@ python3 scripts/build-firmware.py --profile all --layout qwerty
 - Arm向けの実ビルド後、UF2ブロック、RP2040のfamily ID、フラッシュ範囲、専用プロトコルの存在とSHA-256を確認します。
 - これらは実機のUSB列挙、WebHID権限、再起動後の保存、メジロ式、Plover、各OSのIME動作の確認にはなりません。公開前に実機で確認してください。
 
-## RMK試験版の実機確認
+## RMKの配布前の実機確認
 
 スタジオのリポジトリで次のコマンドを実行すると、JP・ENのRMK版UF2を同梱したプレビューが `.build/` 以下にできます。公開用の `site/firmware/` は変わりません。引数には、UF2とコミット済みの `SHA256SUMS` があるファームウェアの作業ディレクトリを指定します。
 

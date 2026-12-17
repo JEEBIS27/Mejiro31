@@ -1,8 +1,8 @@
-import { english, t } from "./locale.js?v=20261217-downloads";
-import { archivedFirmwareFile, selectBundledFirmware } from "./model.js?v=20261217-downloads";
-import { setIcon } from "./ui.js?v=20261217-downloads";
+import { english, t } from "./locale.js?v=20261217-rmk-010";
+import { archivedQmkFile, selectBundledFirmware } from "./model.js?v=20261217-rmk-010";
+import { setIcon } from "./ui.js?v=20261217-rmk-010";
 
-const repositories = { QMK: "Mejiro31", RMK: "Mejiro31-Firmware" };
+const qmkReleases = "https://github.com/JEEBIS27/Mejiro31/releases";
 const releaseStatus = document.getElementById("release-status");
 
 async function downloadFirmware(button, asset) {
@@ -54,7 +54,6 @@ async function loadCurrent() {
   button.title = asset.filename;
   button.onclick = () => downloadFirmware(button, asset);
   button.disabled = false;
-  return version;
 }
 
 function element(tag, className, text) {
@@ -64,21 +63,19 @@ function element(tag, className, text) {
   return node;
 }
 
-function releaseRow(family, release, currentVersion) {
+function releaseRow(release) {
   const tag = release.tag_name;
-  if (release.draft || !Array.isArray(release.assets) || !/^[\w.-]+$/.test(tag) ||
-      (family === "RMK" && tag === currentVersion)) return null;
-  const base = `https://github.com/JEEBIS27/${repositories[family]}/releases`;
+  if (release.draft || !Array.isArray(release.assets) || !/^[\w.-]+$/.test(tag)) return null;
   const groups = new Map();
   for (const asset of release.assets) {
-    const file = archivedFirmwareFile(family, asset.name, english ? "en" : "jp");
-    if (!file || asset.browser_download_url !== `${base}/download/${tag}/${asset.name}`) continue;
+    const file = archivedQmkFile(asset.name, english ? "en" : "jp");
+    if (!file || asset.browser_download_url !== `${qmkReleases}/download/${tag}/${asset.name}`) continue;
     const { layout, variant } = file;
     const label = t(variant ?? "ダウンロード");
     const link = element("a", "firmware-file", label);
     link.href = asset.browser_download_url;
     link.title = asset.name;
-    link.setAttribute("aria-label", [label, layout, family, tag, "UF2"].filter(Boolean).join(" "));
+    link.setAttribute("aria-label", [label, layout, "QMK", tag, "UF2"].filter(Boolean).join(" "));
     setIcon(link, "download");
     if (!groups.has(layout)) groups.set(layout, element("div", "firmware-files"));
     const group = groups.get(layout);
@@ -89,7 +86,7 @@ function releaseRow(family, release, currentVersion) {
   const row = element("div", "firmware-release");
   const heading = element("div", "firmware-release-heading");
   const notes = element("a", "firmware-tag", tag);
-  notes.href = `${base}/tag/${tag}`;
+  notes.href = `${qmkReleases}/tag/${tag}`;
   notes.target = "_blank";
   notes.rel = "noopener";
   heading.append(notes);
@@ -113,50 +110,25 @@ function releaseRow(family, release, currentVersion) {
   return row;
 }
 
-function initArchive(currentVersion) {
+async function loadQmkArchive() {
   const list = document.getElementById("firmware-list");
   const status = document.getElementById("archive-status");
-  const source = document.getElementById("archive-source");
-  const buttons = document.querySelectorAll(".firmware-families button");
-  const cache = new Map();
-  let selected;
-  async function show(button) {
-    const family = button.textContent;
-    if (selected === family) return;
-    selected = family;
-    for (const toggle of buttons) toggle.setAttribute("aria-pressed", String(toggle === button));
-    source.href = `https://github.com/JEEBIS27/${repositories[family]}/releases`;
-    source.querySelector("span").textContent = t(family + "のリリース一覧");
-    list.replaceChildren();
-    status.textContent = t("過去のバージョンを確認中…");
-    try {
-      if (!cache.has(family)) {
-        const response = await fetch(`https://api.github.com/repos/JEEBIS27/${repositories[family]}/releases?per_page=100`);
-        if (!response.ok) throw Error();
-        const releases = await response.json();
-        const rows = releases.map(release => releaseRow(family, release, currentVersion)).filter(Boolean);
-        const visible = rows.slice(0, 3);
-        if (rows.length > 3) {
-          const older = element("details", "firmware-older");
-          older.append(element("summary", "", t("さらに古いバージョン")), ...rows.slice(3));
-          visible.push(older);
-        }
-        cache.set(family, visible);
-      }
-      if (family !== selected) return;
-      const rows = cache.get(family);
-      status.textContent = rows.length ? "" : t("過去のバージョンはありません。");
-      list.replaceChildren(...rows);
-    } catch {
-      if (family !== selected) return;
-      selected = null;
-      status.textContent = t("一覧を取得できませんでした。下のリンクからGitHubで確認できます。");
+  status.textContent = t("過去のバージョンを確認中…");
+  try {
+    const response = await fetch("https://api.github.com/repos/JEEBIS27/Mejiro31/releases?per_page=100");
+    if (!response.ok) throw Error();
+    const releases = await response.json();
+    const rows = releases.map(releaseRow).filter(Boolean);
+    status.textContent = rows.length ? "" : t("過去のバージョンはありません。");
+    list.replaceChildren(...rows.slice(0, 3));
+    if (rows.length > 3) {
+      const older = element("details", "firmware-older");
+      older.append(element("summary", "", t("さらに古いバージョン")), ...rows.slice(3));
+      list.append(older);
     }
+  } catch {
+    status.textContent = t("一覧を取得できませんでした。下のリンクからGitHubで確認できます。");
   }
-  for (const button of buttons) {
-    button.onclick = () => show(button);
-  }
-  show(buttons[0]);
 }
 
 export async function initFirmwareDownloads() {
@@ -164,11 +136,10 @@ export async function initFirmwareDownloads() {
     window.addEventListener("hashchange", initFirmwareDownloads, { once: true });
     return;
   }
-  let version;
+  void loadQmkArchive();
   try {
-    version = await loadCurrent();
+    await loadCurrent();
   } catch {
     releaseStatus.textContent = t("UF2を確認できませんでした。「更新内容」からダウンロードできます。");
   }
-  initArchive(version);
 }

@@ -200,15 +200,8 @@ export function selectRelease(releases, profile, layout = "qwerty") {
 
 // Older releases use several naming schemes. Never substitute a different
 // language when the requested profile is missing or the name is unfamiliar.
-export function archivedFirmwareFile(family, name, profile) {
+export function archivedQmkFile(name, profile) {
   if (typeof name !== "string" || !["jp", "en"].includes(profile)) return null;
-  if (family === "RMK") {
-    if (profile === "en") return name === "mejiro31-rmk-en.uf2" ? { layout: null } : null;
-    if (name === "mejiro31-rmk.uf2") return { layout: null };
-    if (name === "mejiro31-rmk-all-up.uf2") return { layout: null, variant: "All Up" };
-    return null;
-  }
-  if (family !== "QMK") return null;
   const match = /^(?:jeebis_)?mejiro31_(jp|en)(?:_([a-z0-9-]+))?\.uf2$/.exec(name);
   if (match && match[1] === profile) return { layout: match[2]?.toUpperCase() ?? null };
   // The original Japanese builds predate the English profile.
