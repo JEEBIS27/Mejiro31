@@ -1,8 +1,6 @@
 name: Verify Studio dictionary and WebAssembly
 on:
   workflow_dispatch:
-  push:
-    branches: ['release/engine-031']
 permissions:
   contents: read
 jobs:
