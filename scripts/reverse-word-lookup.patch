@@ -1,6 +1,6 @@
 --- a/src/reverse.rs
 +++ b/src/reverse.rs
-@@ -95,6 +95,52 @@ pub fn lookup(
+@@ -95,7 +95,53 @@ pub fn lookup(
      })
  }
 -
@@ -52,7 +52,8 @@
 +}
 +
  fn is_hiragana(c: char) -> bool {
-     ('\u{3041}'..='\u{3096}').contains(&c) || matches!(c, 'ー' | '・' | '、' | '。' | '？')
+     ('\u{3041}'..='\u{3096}').contains(&c)
+         || matches!(c, 'ー' | '・' | '、' | '。' | '？' | '?' | '!' | '…' | '〜')
  }
 --- a/native/src/reverse.rs
 +++ b/native/src/reverse.rs
