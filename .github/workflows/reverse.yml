@@ -1,0 +1,37 @@
+name: Verify Studio dictionary and WebAssembly
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/engine-031']
+permissions:
+  contents: read
+jobs:
+  reverse:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Mejiro31
+      - uses: actions/checkout@v4
+        with:
+          repository: JEEBIS27/Mejiro_Engine
+          ref: v0.3.1
+          path: Mejiro_Engine
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Generate from the pinned engine
+        working-directory: Mejiro31
+        run: |
+          python3 scripts/build-reverse.py --engine-source ../Mejiro_Engine
+          python3 scripts/generate-dictionary.py --source-dir ../Mejiro_Engine
+          git diff --exit-code -- site/dictionary.json site/verb-endings.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reverse-wasm
+          path: Mejiro31/site/engine/mejiro_native.wasm
+      - run: npm test
+        working-directory: Mejiro31
