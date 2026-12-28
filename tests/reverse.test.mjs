@@ -110,3 +110,10 @@ test("kana lookup includes verbs derived by the engine and favors dictionary for
   const kaeru = await lookupVerbReading("かえる", []);
   assert.deepEqual(kaeru.map(candidate => candidate.strokes), ["KA-IA*", "KA-SKIA*"]);
 });
+
+test("new thumb particles are available in the bundled browser engine", async () => {
+  for (const [text, stroke] of [["へ", "nk-t"], ["か", "nk-nk"], ["な", "ntk-"]]) {
+    const result = await reverseLookup(text, []);
+    assert.ok(result.all.some(item => item.strokes === stroke), JSON.stringify(result.all));
+  }
+});
