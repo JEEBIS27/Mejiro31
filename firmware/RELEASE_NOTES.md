@@ -1,12 +1,14 @@
-# Mejiro31 QMK/Vial v0.6.0
+# Mejiro31 QMK/Vial v0.6.1
 
-Mejiro31 の QMK/Vial 版です。JP・EN ともに Mejiro Engine v0.3.1 を使用します。設定スタジオでの標準配布は RMK 版です。書き込みの前に現在の設定を JSON に書き出してください。
+JP・EN の内蔵メジロ式に Mejiro Engine v0.3.2 を採用しました。書き込みの前に、現在の設定を設定スタジオから JSON に書き出してください。
 
-## 入力方法の変更
+## 修正内容
 
-- 両手入力の助詞を左右の親指で指定します。直前の語にかかわらず、`nk-t` は「へ」、`nk-nk` は「か」、`ntk-` は「な」です。
-- 動詞は `#` の有無によらず同じ配置で活用します。複合動詞や敬語の扱いを改善し、後から過去・丁寧などの活用を重ねられます。
-- 録音マクロを廃止しました。出力モードの切り替えは `#-*`、IME ON は `#-t*`、別システムへの切り替えと IME OFF は `#-k*` です。Ctrl＋Enter は `#k-n*`、Shift＋Enter は `#n-n*` です。
-- `#-n`、`#n-`、`#n-n` はそれぞれ F6、F7、F8 です。
+- 動詞の連用形を明示したときに、後続の動詞によって「引き継ぎできる」が「引き継いでできる」に変わる問題を修正しました。`TKIntk-K/TUntk-KN/TNIA-*` で「引き継ぎできる」と入力できます。
+- 形容詞の「く」に続く「する」の活用を保持します。「楽しくします」は `TA-NAU/-SI/-k*`、「楽しいです」は `TA-NAU/-SY/-k*` で入力できます。
+- 保留した「っ」が記号やカーソル移動を越えて次の語に移る問題を修正しました。保留中にローマ字と JIS かなを切り替えても入力を続けられます。
+- ローマ字出力でユーザー辞書の英大文字 N・Q を保持し、入力モードを選ぶ全押しをユーザー略語として登録できないようにしました。
 
-[入力ガイド](https://github.com/JEEBIS27/Mejiro_Engine/blob/v0.3.1/docs/mejiro-guide.md) · [助詞配列表](https://github.com/JEEBIS27/Mejiro_Engine/blob/v0.3.1/docs/specification.md#両手モードの助詞表)
+設定スタジオの逆引きでは、編集キーが混ざる候補や、後付け活用によって検索した読みと異なる結果になる候補を除外します。
+
+[入力ガイド](https://github.com/JEEBIS27/Mejiro_Engine/blob/v0.3.2/docs/mejiro-guide.md) · [助詞配列表](https://github.com/JEEBIS27/Mejiro_Engine/blob/v0.3.2/docs/specification.md#両手モードの助詞表)

@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: JEEBIS27/Mejiro_Engine
-          ref: v0.3.1
+          ref: v0.3.2
           path: Mejiro_Engine
       - uses: actions/setup-node@v4
         with:

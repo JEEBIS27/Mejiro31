@@ -3,8 +3,8 @@ import { replaceButtons } from "./button-motion.js?v=20261127-ime-motion";
 import { modifierOrder, modifierOrders } from "./shortcuts.js?v=20261126-prism";
 import { detectPlatform, legendPlatform } from "./platform.js?v=20261126-prism";
 import { english, t } from "./locale.js?v=20261217-rmk-010";
-import { reverseLookup } from "./reverse.js?v=20261228-engine-031";
-import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20261127-verb-reading";
+import { reverseLookup } from "./reverse.js?v=20270102-engine-032";
+import { hasKanji, lookupSpelling, lookupVerbReading } from "./lexical-lookup.js?v=20270102-engine-032";
 import { grammarSpans } from "./grammar.js?v=20261126-lexical";
 import { captureKey, isModifierEvent } from "./key-capture.js";
 import {
@@ -757,7 +757,7 @@ $("dictionary-more").onclick = () => {
   dictionaryLimit += 100;
   renderDictionary();
 };
-fetch("./dictionary.json?v=20261228-engine-031")
+fetch("./dictionary.json?v=20270102-engine-032")
   .then((response) => {
     if (!response.ok) throw Error("辞書の読み込みに失敗しました。");
     return response.json();

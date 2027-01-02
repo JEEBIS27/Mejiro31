@@ -62,6 +62,8 @@ While on the Number layer, hold the rightmost key with the **Fn** assignment to 
 
 ## Steno
 
+RMK v0.2.1, QMK/Vial v0.6.1 and version 2.10.1 of the Mejiro plugin for Plover use Mejiro Engine v0.3.2. When using Plover HID, update the plugin on your computer as well.
+
 In Plover 5.1.0 or later, select **Machine → Plover HID**. Tap the bottom-center **Layer** key to enter steno. Tap it again to return to typing.
 
 ![Steno layer with the mode toggle at the bottom center.](imgs/keymap/steno.png)

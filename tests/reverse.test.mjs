@@ -117,3 +117,24 @@ test("new thumb particles are available in the bundled browser engine", async ()
     assert.ok(result.all.some(item => item.strokes === stroke), JSON.stringify(result.all));
   }
 });
+
+test("the browser engine avoids editing commands and unintended postfix changes", async () => {
+  const commands = new Set(["-K", "-T", "-N", "-KN", "-SKN"]);
+  for (const reading of ["く", "つ", "ぬ", "ぐ", "む", "つかう", "かわいくない"]) {
+    const { all, basic_and_particle } = await reverseLookup(reading);
+    assert.ok(all.length > 0, reading);
+    for (const { strokes } of [...all, ...basic_and_particle]) {
+      assert.ok(!strokes.split("/").some(key => commands.has(key)), strokes);
+      assert.notEqual(strokes, "STN-T/KA-SK");
+      assert.notEqual(strokes, "nk-nk/SKY-K/NAntk-SK");
+    }
+  }
+  for (const [reading, path] of [
+    ["ゐ", "SKYA-"],
+    ["ひきつぎできる", "TKIntk-KNU*/tk-*"],
+    ["たのしくしない", "TA-NAU/-SI/-n*"],
+  ]) {
+    const { all } = await reverseLookup(reading);
+    assert.ok(all.some(item => item.strokes === path), reading);
+  }
+});

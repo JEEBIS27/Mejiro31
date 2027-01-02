@@ -2,7 +2,7 @@ import { encodeRule } from "./rules.js";
 
 let enginePromise;
 async function engine() {
-  enginePromise ||= fetch("./engine/mejiro_native.wasm?v=20261228-engine-031")
+  enginePromise ||= fetch("./engine/mejiro_native.wasm?v=20270102-engine-032")
     .then((response) => {
       if (!response.ok) throw Error("逆引きエンジンを読み込めません。");
       return response.arrayBuffer();

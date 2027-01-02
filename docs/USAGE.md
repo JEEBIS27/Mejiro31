@@ -93,7 +93,7 @@ Numberを開いた状態で、右手側の右端にある **Fn** の割り当て
 
 ## メジロ式の助詞と特殊キー
 
-RMK v0.2.0、QMK/Vial v0.6.0、Plover v2.10.0 は Engine v0.3.1 の入力規則を使います。Plover HID で使用する場合は、PC 側のプラグインも更新してください。
+RMK v0.2.1、QMK/Vial v0.6.1、Plover v2.10.1 は Engine v0.3.2 の入力規則を使います。Plover HID で使用する場合は、PC 側のプラグインも更新してください。
 
 左右の親指で助詞を指定します。`nk-t` は「へ」、`nk-nk` は「か」、`ntk-` は「な」です。動詞の活用は `#` の有無で変わりません。録音マクロは廃止されました。
 
@@ -105,4 +105,4 @@ RMK v0.2.0、QMK/Vial v0.6.0、Plover v2.10.0 は Engine v0.3.1 の入力規則�
 | `#k-n*`、`#n-n*` | Ctrl＋Enter、Shift＋Enter |
 | `#-*` | Plover の出力モード切り替え。キーボード内蔵版は設定スタジオで選んだ出力方式を維持 |
 
-[メジロ式入力ガイド](https://github.com/JEEBIS27/Mejiro_Engine/blob/v0.3.1/docs/mejiro-guide.md) · [トップに戻る](../README.md)
+[メジロ式入力ガイド](https://github.com/JEEBIS27/Mejiro_Engine/blob/v0.3.2/docs/mejiro-guide.md) · [トップに戻る](../README.md)

@@ -1,6 +1,6 @@
 import { wordToken } from "./grammar.js?v=20261126-lexical";
 import { lexicalSpellings } from "./lexical-spellings.js?v=20261126-lexical";
-import { reverseLookup } from "./reverse.js?v=20261126-lexical";
+import { reverseLookup } from "./reverse.js?v=20270102-engine-032";
 
 export const hasKanji = (text) => /[\p{Script=Han}々]/u.test(text);
 const kana = (text) => text.replace(/[\u30a1-\u30f6]/g,
